@@ -1,0 +1,245 @@
+﻿@model ClinicManagement.Application.DTOs.DoctorDto
+
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-4">
+            <!-- Doctor Profile Card -->
+            <div class="card shadow-lg mb-4">
+                <div class="card-body text-center p-4">
+                    <div class="doctor-avatar bg-primary text-white rounded-circle mx-auto mb-3">
+                        <i class="fas fa-user-md fa-3x"></i>
+                    </div>
+                    <h3 class="card-title text-primary">Dr. @Model.FirstName @Model.LastName</h3>
+                    <p class="text-muted mb-2">@Model.Specialty</p>
+                    <div class="badge bg-success mb-3">
+                        <i class="fas fa-certificate me-1"></i>@Model.Qualifications
+                    </div>
+
+                    <div class="doctor-stats mt-4">
+                        <div class="row text-center">
+                            <div class="col-6 border-end">
+                                <h5 class="text-primary mb-0">@Model.YearsOfExperience</h5>
+                                <small class="text-muted">Years Exp.</small>
+                            </div>
+                            <div class="col-6">
+                                <h5 class="text-success mb-0">$@Model.ConsultationFee</h5>
+                                <small class="text-muted">Consultation</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-bolt me-2 text-warning"></i>Quick Actions
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a asp-controller="Appointment" asp-action="MyAppointments"
+                           class="btn btn-outline-primary btn-sm text-start">
+                            <i class="fas fa-calendar-alt me-2"></i>My Appointments
+                        </a>
+                        <a href="#" class="btn btn-outline-success btn-sm text-start">
+                            <i class="fas fa-chart-line me-2"></i>View Schedule
+                        </a>
+                        <a href="#" class="btn btn-outline-info btn-sm text-start">
+                            <i class="fas fa-file-medical me-2"></i>Medical Records
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <!-- Professional Information -->
+            <div class="card shadow-lg mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="card-title mb-0">
+                        <i class="fas fa-briefcase-medical me-2"></i>Professional Information
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-item mb-3">
+                                <label class="form-label text-muted small mb-1">License Number</label>
+                                <p class="fw-bold text-dark">@Model.LicenseNumber</p>
+                            </div>
+                            <div class="info-item mb-3">
+                                <label class="form-label text-muted small mb-1">Qualifications</label>
+                                <p class="fw-bold text-dark">@Model.Qualifications</p>
+                            </div>
+                            <div class="info-item mb-3">
+                                <label class="form-label text-muted small mb-1">Years of Experience</label>
+                                <p class="fw-bold text-primary h5">@Model.YearsOfExperience years</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item mb-3">
+                                <label class="form-label text-muted small mb-1">Specialty</label>
+                                <p class="fw-bold text-dark">@Model.Specialty</p>
+                            </div>
+                            <div class="info-item mb-3">
+                                <label class="form-label text-muted small mb-1">Consultation Fee</label>
+                                <p class="fw-bold text-success h5">$@Model.ConsultationFee</p>
+                            </div>
+                            <div class="info-item mb-3">
+                                <label class="form-label text-muted small mb-1">Availability</label>
+                                <p>
+                                    <span class="badge @(Model.IsAvailable ? "bg-success" : "bg-danger")">
+                                        <i class="fas @(Model.IsAvailable ? "fa-check-circle" : "fa-times-circle") me-1"></i>
+                                        @(Model.IsAvailable ? "Available" : "Not Available")
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Information -->
+            <div class="card shadow-lg mb-4">
+                <div class="card-header bg-success text-white">
+                    <h4 class="card-title mb-0">
+                        <i class="fas fa-address-card me-2"></i>Contact Information
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="contact-item mb-3">
+                                <label class="form-label text-muted small mb-1">
+                                    <i class="fas fa-envelope me-2 text-primary"></i>Email
+                                </label>
+                                <p class="fw-bold text-dark">@Model.Email</p>
+                            </div>
+                            <div class="contact-item mb-3">
+                                <label class="form-label text-muted small mb-1">
+                                    <i class="fas fa-phone me-2 text-success"></i>Personal Phone
+                                </label>
+                                <p class="fw-bold text-dark">@Model.PhoneNumber</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="contact-item mb-3">
+                                <label class="form-label text-muted small mb-1">
+                                    <i class="fas fa-phone-alt me-2 text-info"></i>Office Phone
+                                </label>
+                                <p class="fw-bold text-dark">@(string.IsNullOrEmpty(Model.OfficePhone) ? "Not provided" : Model.OfficePhone)</p>
+                            </div>
+                            <div class="contact-item mb-3">
+                                <label class="form-label text-muted small mb-1">
+                                    <i class="fas fa-map-marker-alt me-2 text-warning"></i>Office Address
+                                </label>
+                                <p class="fw-bold text-dark">@(string.IsNullOrEmpty(Model.OfficeAddress) ? "Not provided" : Model.OfficeAddress)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Working Hours -->
+            <div class="card shadow-lg">
+                <div class="card-header bg-info text-white">
+                    <h4 class="card-title mb-0">
+                        <i class="fas fa-clock me-2"></i>Working Schedule
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="schedule-item mb-3">
+                                <label class="form-label text-muted small mb-1">Working Days</label>
+                                <p class="fw-bold text-dark">@Model.WorkingDays</p>
+                            </div>
+                            <div class="schedule-item mb-3">
+                                <label class="form-label text-muted small mb-1">Daily Start Time</label>
+                                <p class="fw-bold text-primary">@Model.StartTime.ToString(@"hh\:mm")</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="schedule-item mb-3">
+                                <label class="form-label text-muted small mb-1">Daily End Time</label>
+                                <p class="fw-bold text-primary">@Model.EndTime.ToString(@"hh\:mm")</p>
+                            </div>
+                            <div class="schedule-item mb-3">
+                                <label class="form-label text-muted small mb-1">Total Working Hours</label>
+                                @{
+                                    var workingHours = (Model.EndTime - Model.StartTime).TotalHours;
+                                }
+                                <p class="fw-bold text-success">@workingHours hours/day</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bio Section -->
+            @if (!string.IsNullOrEmpty(Model.Bio))
+            {
+                <div class="card shadow-lg mt-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h4 class="card-title mb-0">
+                            <i class="fas fa-user-edit me-2"></i>Professional Bio
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text text-justify lead">@Model.Bio</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .doctor-avatar {
+            width: 120px;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+        }
+
+        .card-header {
+            border-radius: 15px 15px 0 0 !important;
+        }
+
+        .info-item, .contact-item, .schedule-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #f8f9fa;
+        }
+
+            .info-item:last-child, .contact-item:last-child, .schedule-item:last-child {
+                border-bottom: none;
+            }
+
+        .shadow-lg {
+            box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+        }
+
+        .btn {
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+            .btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            }
+    </style>
+}

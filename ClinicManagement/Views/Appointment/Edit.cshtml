@@ -1,0 +1,40 @@
+﻿@model ClinicManagement.Application.DTOs.UpdateAppointmentDto
+
+<form asp-action="Edit" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post">
+    <input type="hidden" asp-for="DoctorId" />
+
+    <div class="form-group">
+        <label asp-for="AppointmentDate" class="control-label"></label>
+        <input asp-for="AppointmentDate" class="form-control" />
+        <span asp-validation-for="AppointmentDate" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="StartTime" class="control-label"></label>
+        <input asp-for="StartTime" class="form-control" />
+        <span asp-validation-for="StartTime" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="EndTime" class="control-label"></label>
+        <input asp-for="EndTime" class="form-control" />
+        <span asp-validation-for="EndTime" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Description" class="control-label"></label>
+        <textarea asp-for="Description" class="form-control"></textarea>
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="AppointmentType" class="control-label"></label>
+        <input asp-for="AppointmentType" class="form-control" />
+        <span asp-validation-for="AppointmentType" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <button type="submit" class="btn btn-primary">Update Appointment</button>
+        <a asp-action="Manage" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>

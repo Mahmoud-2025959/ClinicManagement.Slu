@@ -1,0 +1,410 @@
+﻿@model IEnumerable<ClinicManagement.Application.DTOs.PatientDto>
+
+@{
+    ViewData["Title"] = "Patients";
+    var userRole = User.IsInRole("Admin") ? "Admin" :
+                   User.IsInRole("Doctor") ? "Doctor" :
+                   User.IsInRole("Patient") ? "Patient" : "Guest";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="page-header bg-gradient-primary text-white rounded-3 p-5">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-4 fw-bold mb-2">
+                            <i class="fas fa-user-injured me-3"></i>
+                            @(userRole == "Patient" ? "My Profile" : "Patients Management")
+                        </h1>
+                        <p class="lead mb-0">
+                            @(userRole == "Patient" ? "Your personal health information" : "Manage and view patient records")
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        @if (userRole == "Admin" || userRole == "Doctor")
+                        {
+                            <a asp-action="Create" class="btn btn-light btn-lg">
+                                <i class="fas fa-plus-circle me-2"></i>Add New Patient
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (userRole == "Patient" && Model.Any())
+    {
+        <!-- Patient Profile View -->
+        var patient = Model.First();
+        <div class="row">
+            <div class="col-lg-4 mb-4">
+                <!-- Patient Card -->
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-id-card me-2"></i>Patient Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-4">
+                            <div class="avatar-circle bg-primary text-white mx-auto mb-3">
+                                <i class="fas fa-user fa-2x"></i>
+                            </div>
+                            <h4 class="fw-bold">@patient.FirstName @patient.LastName</h4>
+                            <p class="text-muted">Patient</p>
+                        </div>
+
+                        <div class="patient-info">
+                            <div class="info-item">
+                                <strong><i class="fas fa-envelope me-2 text-primary"></i>Email:</strong>
+                                <span>@patient.Email</span>
+                            </div>
+                            <div class="info-item">
+                                <strong><i class="fas fa-phone me-2 text-primary"></i>Phone:</strong>
+                                <span>@patient.Phone</span>
+                            </div>
+                            <div class="info-item">
+                                <strong><i class="fas fa-birthday-cake me-2 text-primary"></i>Age:</strong>
+                                <span>@(DateTime.Now.Year - patient.DateOfBirth.Year) years</span>
+                            </div>
+                            <div class="info-item">
+                                <strong><i class="fas fa-venus-mars me-2 text-primary"></i>Gender:</strong>
+                                <span>@patient.Gender</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="card shadow-sm border-0 mt-4">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="card-title mb-0">
+                            <i class="fas fa-bolt me-2"></i>Quick Actions
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a asp-action="Edit" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-edit me-2"></i>Edit Profile
+                            </a>
+                            <a asp-controller="Appointment" asp-action="Book" class="btn btn-outline-success btn-sm">
+                                <i class="fas fa-calendar-plus me-2"></i>Book Appointment
+                            </a>
+                            <a asp-controller="Appointment" asp-action="MyAppointments" class="btn btn-outline-info btn-sm">
+                                <i class="fas fa-calendar-check me-2"></i>My Appointments
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <!-- Medical Information -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-file-medical me-2"></i>Medical Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="medical-item">
+                                    <strong>Blood Type:</strong>
+                                    <span class="badge bg-danger">@(patient.BloodType ?? "Not specified")</span>
+                                </div>
+                                <div class="medical-item">
+                                    <strong>Height:</strong>
+                                    <span>@(patient.Height > 0 ? patient.Height + " cm" : "Not specified")</span>
+                                </div>
+                                <div class="medical-item">
+                                    <strong>Weight:</strong>
+                                    <span>@(patient.Weight > 0 ? patient.Weight + " kg" : "Not specified")</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="medical-item">
+                                    <strong>Insurance Provider:</strong>
+                                    <span>@(patient.InsuranceProvider ?? "Not specified")</span>
+                                </div>
+                                <div class="medical-item">
+                                    <strong>Policy Number:</strong>
+                                    <span>@(patient.InsurancePolicyNumber ?? "Not specified")</span>
+                                </div>
+                                <div class="medical-item">
+                                    <strong>Emergency Contact:</strong>
+                                    <span>@(patient.EmergencyContactPhone ?? "Not specified")</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(patient.MedicalHistory))
+                        {
+                            <div class="mt-3">
+                                <strong>Medical History:</strong>
+                                <p class="mt-2 p-3 bg-light rounded">@patient.MedicalHistory</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-history me-2"></i>Recent Activity
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="activity-timeline">
+                            <div class="activity-item">
+                                <div class="activity-icon bg-primary">
+                                    <i class="fas fa-user-check"></i>
+                                </div>
+                                <div class="activity-content">
+                                    <h6>Profile Updated</h6>
+                                    <p class="text-muted">Your profile was last updated</p>
+                                    <small class="text-muted">@DateTime.Now.ToString("MMM dd, yyyy")</small>
+                                </div>
+                            </div>
+                            <!-- يمكن إضافة المزيد من النشاطات -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else if (userRole == "Admin" || userRole == "Doctor")
+    {
+        <!-- Patients List View -->
+        <div class="row">
+            <div class="col-12">
+                <!-- Statistics Cards -->
+                <div class="row mb-4">
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="card border-left-primary shadow h-100 py-2">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                            Total Patients
+                                        </div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count()</div>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="card border-left-success shadow h-100 py-2">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                            New This Month
+                                        </div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(p => p.CreatedAt.Month == DateTime.Now.Month)</div>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="fas fa-user-plus fa-2x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search and Filters -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <form asp-action="Search" method="get" class="d-flex">
+                                    <div class="input-group">
+                                        <input type="text" name="searchTerm" class="form-control" placeholder="Search patients by name, email, or phone..." />
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-search me-2"></i>Search
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <a asp-action="Create" class="btn btn-success">
+                                    <i class="fas fa-plus-circle me-2"></i>Add New Patient
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Patients Table -->
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-list me-2"></i>Patients List
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.Any())
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Patient</th>
+                                            <th>Contact</th>
+                                            <th>Medical Info</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var patient in Model)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="avatar-sm bg-primary text-white rounded-circle me-3 d-flex align-items-center justify-content-center">
+                                                            <i class="fas fa-user"></i>
+                                                        </div>
+                                                        <div>
+                                                            <h6 class="mb-0">@patient.FirstName @patient.LastName</h6>
+                                                            <small class="text-muted">@patient.Gender, @(DateTime.Now.Year - patient.DateOfBirth.Year)y</small>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div>@patient.Email</div>
+                                                    <small class="text-muted">@patient.Phone</small>
+                                                </td>
+                                                <td>
+                                                    <div class="small">
+                                                        <div>Blood: <span class="badge bg-danger">@(patient.BloodType ?? "N/A")</span></div>
+                                                        <div>Insurance: @(patient.InsuranceProvider ?? "N/A")</div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-success">Active</span>
+                                                </td>
+                                                <td>
+                                                    <div class="btn-group">
+                                                        <a asp-action="Details" asp-route-id="@patient.Id" class="btn btn-sm btn-outline-primary">
+                                                            <i class="fas fa-eye"></i>
+                                                        </a>
+                                                        <a asp-action="Edit" asp-route-id="@patient.Id" class="btn btn-sm btn-outline-secondary">
+                                                            <i class="fas fa-edit"></i>
+                                                        </a>
+                                                        @if (userRole == "Admin")
+                                                        {
+                                                            <button class="btn btn-sm btn-outline-danger">
+                                                                <i class="fas fa-trash"></i>
+                                                            </button>
+                                                        }
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-5">
+                                <i class="fas fa-users fa-4x text-muted mb-3"></i>
+                                <h4>No Patients Found</h4>
+                                <p class="text-muted">Get started by adding your first patient.</p>
+                                <a asp-action="Create" class="btn btn-primary">
+                                    <i class="fas fa-plus-circle me-2"></i>Add First Patient
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Access Denied -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-exclamation-triangle fa-4x text-warning mb-3"></i>
+                        <h3 class="text-warning">Access Denied</h3>
+                        <p class="text-muted">You don't have permission to view this page.</p>
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">
+                            <i class="fas fa-home me-2"></i>Go Home
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .avatar-circle {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+
+    .avatar-sm {
+        width: 40px;
+        height: 40px;
+        font-size: 0.9rem;
+    }
+
+    .info-item, .medical-item {
+        padding: 8px 0;
+        border-bottom: 1px solid #f8f9fa;
+    }
+
+    .activity-timeline {
+        position: relative;
+    }
+
+    .activity-item {
+        display: flex;
+        align-items: flex-start;
+        margin-bottom: 20px;
+    }
+
+    .activity-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        margin-right: 15px;
+        flex-shrink: 0;
+    }
+
+    .activity-content {
+        flex: 1;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .border-left-primary { border-left: 4px solid #4e73df !important; }
+    .border-left-success { border-left: 4px solid #1cc88a !important; }
+    .border-left-info { border-left: 4px solid #36b9cc !important; }
+    .border-left-warning { border-left: 4px solid #f6c23e !important; }
+</style>

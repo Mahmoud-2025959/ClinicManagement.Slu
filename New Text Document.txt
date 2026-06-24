@@ -1,0 +1,127 @@
+1. **Users** (جدول المستخدمين)
+   - UserID (PK)
+   - Username
+   - Email
+   - PasswordHash
+   - Role (Admin, Doctor, Patient, Receptionist)
+   - CreatedDate
+   - IsActive
+
+2. **Patients** (المرضى)
+   - PatientID (PK)
+   - UserID (FK → Users)
+   - FirstName
+   - LastName
+   - DateOfBirth
+   - Gender
+   - Phone
+   - Address
+   - EmergencyContact
+   - BloodType
+   - MedicalNotes
+
+3. **Doctors** (الأطباء)
+   - DoctorID (PK)
+   - UserID (FK → Users)
+   - FirstName
+   - LastName
+   - Specialization
+   - Qualification
+   - LicenseNumber
+   - YearsOfExperience
+   - Bio
+   - ConsultationFee
+
+4. **Appointments** (المواعيد)
+   - AppointmentID (PK)
+   - PatientID (FK → Patients)
+   - DoctorID (FK → Doctors)
+   - AppointmentDate
+   - StartTime
+   - EndTime
+   - Status (Scheduled, Completed, Cancelled, No-Show)
+   - Reason
+   - Notes
+   - CreatedBy (UserID)
+   - CreatedDate
+
+5. **MedicalRecords** (السجلات الطبية)
+   - RecordID (PK)
+   - PatientID (FK → Patients)
+   - DoctorID (FK → Doctors)
+   - AppointmentID (FK → Appointments)
+   - Diagnosis
+   - Treatment
+   - Prescription
+   - Symptoms
+   - VisitDate
+   - NextVisitDate
+   - Notes
+
+6. **Schedules** (جداول الأطباء)
+   - ScheduleID (PK)
+   - DoctorID (FK → Doctors)
+   - DayOfWeek
+   - StartTime
+   - EndTime
+   - IsAvailable
+   - MaxAppointments
+   - BreakStartTime
+   - BreakEndTime
+
+7. **Departments** (الأقسام)
+   - DepartmentID (PK)
+   - DepartmentName
+   - Description
+   - HeadDoctorID (FK → Doctors)
+
+8. **Prescriptions** (الوصفات الطبية)
+   - PrescriptionID (PK)
+   - MedicalRecordID (FK → MedicalRecords)
+   - MedicationName
+   - Dosage
+   - Frequency
+   - Duration
+   - Instructions
+   - PrescribedDate
+
+9. **Billing** (الفواتير)
+   - BillID (PK)
+   - PatientID (FK → Patients)
+   - AppointmentID (FK → Appointments)
+   - TotalAmount
+   - PaidAmount
+   - Balance
+   - BillDate
+   - DueDate
+   - Status (Paid, Pending, Overdue)
+   - PaymentMethod
+
+10. **Notifications** (الإشعارات)
+    - NotificationID (PK)
+    - UserID (FK → Users)
+    - Message
+    - Type (Appointment, Payment, Medical)
+    - IsRead
+    - CreatedDate
+    - ExpiryDate
+
+
+
+
+🔄 Workflow Examples:
+1. تسجيل مريض جديد:
+
+text
+Patient Registration Flow:
+Register → Create User → Create Patient → Default Password → Email Verification
+2. حجز موعد:
+
+text
+Book Appointment Flow:
+Login → Select Doctor → Check Availability → Select Time → Confirm → Get Notification
+3. الزيارة الطبية:
+
+text
+Medical Visit Flow:
+Check-in → Doctor Consultation → Update Medical Record → Prescription → Billing → Check-out

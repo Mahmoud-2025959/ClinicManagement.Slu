@@ -1,0 +1,105 @@
+﻿/* Clinic Management Custom Styles */
+:root {
+    --primary-color: #0d6efd;
+    --secondary-color: #6c757d;
+    --success-color: #198754;
+    --danger-color: #dc3545;
+    --warning-color: #ffc107;
+    --info-color: #0dcaf0;
+}
+
+/* Custom navbar styles */
+.navbar-brand {
+    font-weight: 700;
+    font-size: 1.5rem;
+}
+
+/* Card hover effects */
+.card {
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+    }
+
+/* Button enhancements */
+.btn {
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.2s ease-in-out;
+}
+
+    .btn:hover {
+        transform: translateY(-1px);
+    }
+
+/* Custom badge styles */
+.badge {
+    font-size: 0.75em;
+    font-weight: 600;
+}
+
+/* Table improvements */
+.table th {
+    font-weight: 600;
+    border-top: none;
+}
+
+/* Form enhancements */
+.form-control:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+/* Custom utility classes */
+.text-clinic-primary {
+    color: var(--primary-color) !important;
+}
+
+.bg-clinic-primary {
+    background-color: var(--primary-color) !important;
+}
+
+.border-clinic-primary {
+    border-color: var(--primary-color) !important;
+}
+
+/* Loading spinner */
+.spinner-clinic {
+    color: var(--primary-color);
+}
+
+/* Alert customizations */
+.alert {
+    border: none;
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+/* Custom shadow */
+.shadow-clinic {
+    box-shadow: 0 0.5rem 1rem rgba(13, 110, 253, 0.15) !important;
+}
+
+/* Gradient backgrounds */
+.gradient-primary {
+    background: linear-gradient(135deg, #0d6efd 0%, #6610f2 100%);
+}
+
+.gradient-success {
+    background: linear-gradient(135deg, #198754 0%, #20c997 100%);
+}
+
+/* Responsive improvements */
+@media (max-width: 768px) {
+    .container-fluid {
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+
+    .display-4 {
+        font-size: 2rem;
+    }
+}

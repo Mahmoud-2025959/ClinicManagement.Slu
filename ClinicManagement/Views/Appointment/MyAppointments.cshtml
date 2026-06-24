@@ -1,0 +1,361 @@
+﻿@model IEnumerable<ClinicManagement.Application.DTOs.AppointmentDto>
+
+@{
+    ViewData["Title"] = "MyAppointments";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="page-header bg-gradient-primary text-white rounded-3 p-5">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-4 fw-bold mb-2">
+                            <i class="fas fa-calendar me-3"></i>My Appointments
+                        </h1>
+                        <p class="lead mb-0">Manage and track your medical appointments</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="avatar-circle bg-white text-primary mx-auto">
+                            <i class="fas fa-calendar-check fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex gap-2 justify-content-between flex-wrap">
+                        <!-- زر إضافة جديد -->
+                        @if (User.IsInRole("Admin") || User.IsInRole("Secretary") || User.IsInRole("Patient"))
+                        {
+                            <a asp-action="Book" class="btn btn-primary btn-lg">
+                                <i class="fas fa-plus me-2"></i>Add New Appointment
+                            </a>
+                        }
+
+                        @if (User.IsInRole("Patient"))
+                        {
+                            <a asp-action="Book" class="btn btn-primary btn-lg">
+                                <i class="fas fa-calendar-plus me-2"></i>Book New Appointment
+                            </a>
+                        }
+
+                        @if (User.IsInRole("Admin") || User.IsInRole("Doctor") || User.IsInRole("Secretary"))
+                        {
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a asp-action="All" class="btn btn-info btn-lg">
+                                    <i class="fas fa-list me-2"></i>All Appointments
+                                </a>
+                                <a asp-action="Manage" class="btn btn-warning btn-lg">
+                                    <i class="fas fa-cog me-2"></i>Manage Appointments
+                                </a>
+                                @if (User.IsInRole("Doctor"))
+                                {
+                                    <a asp-action="Today" class="btn btn-success btn-lg">
+                                        <i class="fas fa-calendar-day me-2"></i>Today's Appointments
+                                    </a>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- رسائل التنبيه -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg text-center py-5">
+                    <div class="card-body">
+                        <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+                        <h3 class="text-muted">No Appointments Found</h3>
+                        <p class="text-muted mb-4">You don't have any appointments scheduled yet.</p>
+                        <div class="d-flex gap-2 justify-content-center flex-wrap">
+                            @if (User.IsInRole("Admin") || User.IsInRole("Secretary") || User.IsInRole("Patient"))
+                            {
+                                <a asp-action="Book" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-plus me-2"></i>Add New Appointment
+                                </a>
+                            }
+                            @if (User.IsInRole("Patient"))
+                            {
+                                <a asp-action="Book" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-calendar-plus me-2"></i>Book Your First Appointment
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- إحصائيات سريعة -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-3 col-6 mb-3">
+                                <div class="stat-card">
+                                    <h3 class="text-primary">@Model.Count(a => a.Status == "Scheduled")</h3>
+                                    <p class="text-muted mb-0">Scheduled</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6 mb-3">
+                                <div class="stat-card">
+                                    <h3 class="text-success">@Model.Count(a => a.Status == "Completed")</h3>
+                                    <p class="text-muted mb-0">Completed</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6 mb-3">
+                                <div class="stat-card">
+                                    <h3 class="text-danger">@Model.Count(a => a.Status == "Cancelled")</h3>
+                                    <p class="text-muted mb-0">Cancelled</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6 mb-3">
+                                <div class="stat-card">
+                                    <h3 class="text-warning">@Model.Count(a => a.Status == "NoShow")</h3>
+                                    <p class="text-muted mb-0">No Show</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            @foreach (var appointment in Model.OrderBy(a => a.AppointmentDate).ThenBy(a => a.StartTime))
+            {
+                <div class="col-lg-6 col-md-12 mb-4">
+                    <div class="card appointment-card h-100 shadow-sm">
+                        <div class="card-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="card-title mb-0">
+                                    <i class="fas fa-calendar-alt me-2 text-primary"></i>
+                                    Appointment #@appointment.Id.ToString("N").Substring(0, 8)
+                                </h5>
+                                <span class="badge @GetStatusBadgeClass(appointment.Status)">
+                                    @appointment.Status
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <small class="text-muted">Doctor</small>
+                                    <p class="mb-0 fw-bold">Dr. @appointment.DoctorName</p>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted">Patient</small>
+                                    <p class="mb-0 fw-bold">@appointment.PatientName</p>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <small class="text-muted">Date & Time</small>
+                                    <p class="mb-0">
+                                        <i class="fas fa-calendar me-1 text-info"></i>
+                                        @appointment.AppointmentDate.ToString("MMM dd, yyyy")
+                                    </p>
+                                    <p class="mb-0">
+                                        <i class="fas fa-clock me-1 text-info"></i>
+                                        @appointment.StartTime.ToString(@"hh\:mm") - @appointment.EndTime.ToString(@"hh\:mm")
+                                    </p>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted">Contact</small>
+                                    <p class="mb-0 small">
+                                        <i class="fas fa-phone me-1 text-success"></i>
+                                        @appointment.PatientPhone
+                                    </p>
+                                    <p class="mb-0 small">
+                                        <i class="fas fa-envelope me-1 text-success"></i>
+                                        @appointment.PatientEmail
+                                    </p>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(appointment.CancellationReason))
+                            {
+                                <div class="alert alert-warning p-2 mb-3">
+                                    <small class="text-muted">Cancellation Reason</small>
+                                    <p class="mb-0 small">@appointment.CancellationReason</p>
+                                </div>
+                            }
+                        </div>
+                        <div class="card-footer">
+                            <div class="d-flex gap-2 justify-content-between flex-wrap">
+                                <div class="d-flex gap-2">
+                                    <a asp-action="Details" asp-route-id="@appointment.Id"
+                                       class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-eye me-1"></i>Details
+                                    </a>
+
+                                    @if ((User.IsInRole("Admin") || User.IsInRole("Secretary")) && appointment.Status == "Scheduled")
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@appointment.Id"
+                                           class="btn btn-outline-warning btn-sm">
+                                            <i class="fas fa-edit me-1"></i>Edit
+                                        </a>
+                                    }
+                                </div>
+
+                                <div class="d-flex gap-2">
+                                    @if (appointment.Status == "Scheduled" && (User.IsInRole("Patient") || User.IsInRole("Admin") || User.IsInRole("Secretary")))
+                                    {
+                                        <form asp-action="Cancel" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@appointment.Id" />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                    onclick="return confirm('Are you sure you want to cancel this appointment?')">
+                                                <i class="fas fa-times me-1"></i>Cancel
+                                            </button>
+                                        </form>
+                                    }
+
+                                    @if (appointment.Status == "Scheduled" && (User.IsInRole("Doctor") || User.IsInRole("Admin")))
+                                    {
+                                        <form asp-action="Complete" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@appointment.Id" />
+                                            <button type="submit" class="btn btn-outline-success btn-sm"
+                                                    onclick="return confirm('Mark this appointment as completed?')">
+                                                <i class="fas fa-check me-1"></i>Complete
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@functions {
+    public string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Scheduled" => "bg-primary",
+            "Completed" => "bg-success",
+            "Cancelled" => "bg-danger",
+            "NoShow" => "bg-warning",
+            _ => "bg-secondary"
+        };
+    }
+}
+
+@section Styles {
+    <style>
+        .page-header {
+            background: linear-gradient(135deg, #0d6efd 0%, #6610f2 100%);
+        }
+
+        .avatar-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .appointment-card {
+            border: none;
+            border-radius: 15px;
+            transition: all 0.3s ease;
+        }
+
+            .appointment-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+            }
+
+        .btn {
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+            .btn:hover:not(.disabled) {
+                transform: translateY(-2px);
+            }
+
+        .stat-card {
+            padding: 1rem;
+            border-radius: 10px;
+            background: #f8f9fa;
+        }
+
+            .stat-card h3 {
+                margin: 0;
+                font-weight: bold;
+            }
+
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        // Auto-hide alerts after 5 seconds
+        setTimeout(function () {
+            $('.alert').fadeOut('slow');
+        }, 5000);
+
+        // Enhanced confirmation for cancellation
+        document.addEventListener('DOMContentLoaded', function () {
+            const cancelForms = document.querySelectorAll('form[action*="Cancel"]');
+            cancelForms.forEach(form => {
+                form.addEventListener('submit', function (e) {
+                    if (!confirm('Are you sure you want to cancel this appointment? This action cannot be undone.')) {
+                        e.preventDefault();
+                    }
+                });
+            });
+        });
+    </script>
+}

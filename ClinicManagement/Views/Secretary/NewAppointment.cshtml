@@ -1,0 +1,339 @@
+@model ClinicManagement.Web.Controllers.SecretaryAppointmentViewModel
+@{
+    ViewData["Title"] = "New Appointment";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Header -->
+            <div class="d-flex align-items-center mb-4">
+                <a asp-action="Dashboard" class="btn btn-light rounded-circle p-2 me-3" style="width: 42px; height: 42px;">
+                    <i class="fas fa-arrow-left mt-1 text-secondary"></i>
+                </a>
+                <div>
+                    <h1 class="h3 text-dark fw-bold mb-0">Schedule New Appointment</h1>
+                    <p class="text-muted small mb-0">Book a visit slot for walk-in or existing patients.</p>
+                </div>
+            </div>
+
+            <!-- Form -->
+            <form asp-action="NewAppointment" method="post" id="appointmentForm" class="needs-validation" novalidate>
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger border-0 rounded-3 shadow-sm mb-4"></div>
+
+                <!-- Step 1: Patient Selection / Creation -->
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-white border-bottom p-4">
+                        <h5 class="fw-bold mb-0 text-dark">
+                            <i class="fas fa-user-injured text-primary me-2"></i>1. Patient Information
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <!-- Patient Type Toggle -->
+                        <div class="d-flex mb-4">
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="PatientType" id="existingPatientRadio" value="existing" checked autocomplete="off">
+                                <label class="btn btn-outline-primary py-3 rounded-start-3" for="existingPatientRadio">
+                                    <i class="fas fa-search me-2"></i>Existing Patient
+                                </label>
+
+                                <input type="radio" class="btn-check" name="PatientType" id="newPatientRadio" value="new" autocomplete="off">
+                                <label class="btn btn-outline-primary py-3 rounded-end-3" for="newPatientRadio">
+                                    <i class="fas fa-user-plus me-2"></i>New Patient
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Existing Patient Section -->
+                        <div id="existingPatientSection" class="patient-section">
+                            <div class="mb-3">
+                                <label asp-for="SelectedPatientId" class="form-label fw-semibold text-secondary">Select Patient</label>
+                                <select asp-for="SelectedPatientId" class="form-select form-select-lg rounded-3 select2-enable" asp-items="ViewBag.Patients">
+                                    <option value="">-- Choose Patient --</option>
+                                </select>
+                                <span asp-validation-for="SelectedPatientId" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <!-- New Patient Form Section -->
+                        <div id="newPatientSection" class="patient-section d-none">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="FirstName" class="form-label fw-semibold text-secondary">First Name *</label>
+                                    <input asp-for="FirstName" class="form-control rounded-3" placeholder="e.g. John" />
+                                    <span asp-validation-for="FirstName" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="LastName" class="form-label fw-semibold text-secondary">Last Name *</label>
+                                    <input asp-for="LastName" class="form-control rounded-3" placeholder="e.g. Doe" />
+                                    <span asp-validation-for="LastName" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Email" class="form-label fw-semibold text-secondary">Email Address *</label>
+                                    <input asp-for="Email" type="email" class="form-control rounded-3" placeholder="e.g. john.doe@email.com" />
+                                    <span asp-validation-for="Email" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Phone" class="form-label fw-semibold text-secondary">Phone Number *</label>
+                                    <input asp-for="Phone" class="form-control rounded-3" placeholder="e.g. +1234567890" />
+                                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="BirthDate" class="form-label fw-semibold text-secondary">Date of Birth *</label>
+                                    <input asp-for="BirthDate" type="date" class="form-control rounded-3" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                    <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="Gender" class="form-label fw-semibold text-secondary">Gender *</label>
+                                    <select asp-for="Gender" class="form-select rounded-3">
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                    <span asp-validation-for="Gender" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="BloodType" class="form-label fw-semibold text-secondary">Blood Type</label>
+                                    <select asp-for="BloodType" class="form-select rounded-3">
+                                        <option value="O+">O+</option>
+                                        <option value="O-">O-</option>
+                                        <option value="A+">A+</option>
+                                        <option value="A-">A-</option>
+                                        <option value="B+">B+</option>
+                                        <option value="B-">B-</option>
+                                        <option value="AB+">AB+</option>
+                                        <option value="AB-">AB-</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Address" class="form-label fw-semibold text-secondary">Home Address</label>
+                                    <textarea asp-for="Address" rows="2" class="form-control rounded-3" placeholder="Home address street, city..."></textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Height" class="form-label fw-semibold text-secondary">Height (cm)</label>
+                                    <input asp-for="Height" type="number" step="0.1" class="form-control rounded-3" placeholder="170" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Weight" class="form-label fw-semibold text-secondary">Weight (kg)</label>
+                                    <input asp-for="Weight" type="number" step="0.1" class="form-control rounded-3" placeholder="70" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Allergies" class="form-label fw-semibold text-secondary">Allergies</label>
+                                    <input asp-for="Allergies" class="form-control rounded-3" placeholder="Food or drug allergies..." />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="MedicalHistory" class="form-label fw-semibold text-secondary">Medical History</label>
+                                    <input asp-for="MedicalHistory" class="form-control rounded-3" placeholder="Past medical history..." />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Appointment Details -->
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-white border-bottom p-4">
+                        <h5 class="fw-bold mb-0 text-dark">
+                            <i class="fas fa-notes-medical text-primary me-2"></i>2. Doctor & Date
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="DoctorId" class="form-label fw-semibold text-secondary">Doctor *</label>
+                                <select asp-for="DoctorId" class="form-select form-select-lg rounded-3" asp-items="ViewBag.Doctors" id="doctorSelect">
+                                    <option value="">-- Choose Doctor --</option>
+                                </select>
+                                <span asp-validation-for="DoctorId" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="AppointmentDate" class="form-label fw-semibold text-secondary">Appointment Date *</label>
+                                <input asp-for="AppointmentDate" type="date" class="form-control form-control-lg rounded-3" min="@DateTime.Today.ToString("yyyy-MM-dd")" id="dateInput" />
+                                <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Time Slot Picker -->
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-white border-bottom p-4">
+                        <h5 class="fw-bold mb-0 text-dark">
+                            <i class="far fa-clock text-primary me-2"></i>3. Choose Available Time Slot
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <input type="hidden" asp-for="StartTimeStr" id="selectedStartTime" />
+                        <span asp-validation-for="StartTimeStr" class="text-danger small d-block mb-3"></span>
+
+                        <!-- Dynamic Alert Box -->
+                        <div id="slotsAlert" class="alert alert-info border-0 rounded-3 small p-3">
+                            <i class="fas fa-info-circle me-2"></i>Please select a doctor and date to view available time slots.
+                        </div>
+
+                        <!-- Slots Grid -->
+                        <div class="row g-2 id-slots-grid" id="slotsGrid">
+                            <!-- Slots will be rendered here via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Visit Info -->
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-white border-bottom p-4">
+                        <h5 class="fw-bold mb-0 text-dark">
+                            <i class="fas fa-notes-medical text-primary me-2"></i>4. Reason for Visit
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="AppointmentType" class="form-label fw-semibold text-secondary">Appointment Type</label>
+                                <select asp-for="AppointmentType" class="form-select rounded-3">
+                                    <option value="General Checkup">General Checkup</option>
+                                    <option value="Follow Up">Follow Up</option>
+                                    <option value="Consultation">Consultation</option>
+                                    <option value="Diagnostic Test">Diagnostic Test</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Reason" class="form-label fw-semibold text-secondary">Reason *</label>
+                                <input asp-for="Reason" class="form-control rounded-3" placeholder="Brief reason for the visit..." />
+                                <span asp-validation-for="Reason" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Description" class="form-label fw-semibold text-secondary">Additional Description</label>
+                                <textarea asp-for="Description" rows="3" class="form-control rounded-3" placeholder="Optional notes..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="d-flex justify-content-end gap-3 mb-5">
+                    <a asp-action="Dashboard" class="btn btn-light btn-lg rounded-pill px-4">Cancel</a>
+                    <button type="submit" class="btn btn-primary btn-lg shadow rounded-pill px-5">
+                        <i class="fas fa-calendar-check me-2"></i>Schedule Appointment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        $(document).ready(function () {
+            // Patient Toggle Actions
+            $('input[name="PatientType"]').change(function () {
+                var selectedValue = $(this).val();
+                if (selectedValue === 'existing') {
+                    $('#existingPatientSection').removeClass('d-none');
+                    $('#newPatientSection').addClass('d-none');
+                    // Remove required validations for new patient fields
+                    $('#newPatientSection input, #newPatientSection select').prop('required', false);
+                } else {
+                    $('#existingPatientSection').addClass('d-none');
+                    $('#newPatientSection').removeClass('d-none');
+                    // Set required validations for specific new patient fields
+                    $('#FirstName').prop('required', true);
+                    $('#LastName').prop('required', true);
+                    $('#Email').prop('required', true);
+                    $('#Phone').prop('required', true);
+                    $('#BirthDate').prop('required', true);
+                }
+            });
+
+            // Handle Dynamic Time Slot Retrieval
+            $('#doctorSelect, #dateInput').on('change', function () {
+                loadAvailableTimeSlots();
+            });
+
+            function loadAvailableTimeSlots() {
+                var doctorId = $('#doctorSelect').val();
+                var date = $('#dateInput').val();
+                var $grid = $('#slotsGrid');
+                var $alert = $('#slotsAlert');
+                var $hiddenInput = $('#selectedStartTime');
+
+                // Clear previous selection
+                $grid.empty();
+                $hiddenInput.val('');
+
+                if (!doctorId || !date) {
+                    $alert.removeClass('d-none').html('<i class="fas fa-info-circle me-2"></i>Please select a doctor and date to view available time slots.');
+                    return;
+                }
+
+                $alert.removeClass('d-none').html('<i class="fas fa-spinner fa-spin me-2"></i>Loading available times slots...');
+
+                $.ajax({
+                    url: '@Url.Action("GetAvailableSlots", "Secretary")',
+                    type: 'GET',
+                    data: { doctorId: doctorId, date: date },
+                    success: function (data) {
+                        $alert.addClass('d-none');
+                        
+                        if (data.length === 0) {
+                            $grid.empty();
+                            $alert.removeClass('d-none alert-info').addClass('alert-warning')
+                                .html('<i class="fas fa-exclamation-triangle me-2"></i>No available slots found for the selected doctor and date. (Note: Friday is off-duty)');
+                            return;
+                        }
+
+                        $alert.removeClass('alert-warning').addClass('alert-info');
+
+                        $.each(data, function (index, slot) {
+                            var btnClass = slot.isAvailable ? 'btn-outline-primary' : 'btn-light disabled';
+                            var disabledAttr = slot.isAvailable ? '' : 'disabled';
+                            var tooltipText = slot.isAvailable ? 'Available' : 'Booked';
+
+                            var buttonHtml = `
+                                <div class="col-6 col-sm-4 col-md-3">
+                                    <button type="button" class="btn ${btnClass} w-100 py-3 rounded-3 slot-btn" 
+                                            data-time="${slot.startTime}" ${disabledAttr} title="${tooltipText}">
+                                        <i class="far fa-clock me-1"></i>${formatTime(slot.startTime)}
+                                    </button>
+                                </div>
+                            `;
+                            $grid.append(buttonHtml);
+                        });
+
+                        // Set up slot button clicks
+                        $('.slot-btn').click(function () {
+                            if ($(this).hasClass('disabled')) return;
+
+                            $('.slot-btn').removeClass('btn-primary').addClass('btn-outline-primary');
+                            $(this).removeClass('btn-outline-primary').addClass('btn-primary');
+
+                            $hiddenInput.val($(this).data('time'));
+                        });
+                    },
+                    error: function () {
+                        $alert.removeClass('d-none').addClass('alert-danger')
+                            .html('<i class="fas fa-exclamation-circle me-2"></i>Error loading time slots. Please try again.');
+                    }
+                });
+            }
+
+            // Helper to format HH:mm into hh:mm AM/PM
+            function formatTime(timeStr) {
+                var parts = timeStr.split(':');
+                var hours = parseInt(parts[0]);
+                var minutes = parts[1];
+                var ampm = hours >= 12 ? 'PM' : 'AM';
+                hours = hours % 12;
+                hours = hours ? hours : 12; // the hour '0' should be '12'
+                return hours + ':' + minutes + ' ' + ampm;
+            }
+
+            // Initial load if doctor/date prefilled
+            if ($('#doctorSelect').val() && $('#dateInput').val()) {
+                loadAvailableTimeSlots();
+            }
+        });
+    </script>
+}

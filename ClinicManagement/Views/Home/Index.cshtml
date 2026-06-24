@@ -1,0 +1,397 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+
+
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6 text-center text-lg-start mb-4 mb-lg-0">
+                <h1 class="display-3 fw-bold mb-4">Your Health, Our Priority</h1>
+                <p class="lead mb-4">Experience world-class healthcare management with our cutting-edge clinic management system. Book appointments, manage records, and access quality care - all in one place.</p>
+                <div class="d-grid gap-2 d-md-flex">
+                    <a href="@Url.Action("Register", "Account")" class="btn btn-light btn-lg px-4 me-md-2">
+                        <i class="fas fa-user-plus me-2"></i>Get Started
+                    </a>
+                    <a href="#services" class="btn btn-outline-light btn-lg px-4">
+                        <i class="fas fa-info-circle me-2"></i>Learn More
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <img src="https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?w=600"
+                     alt="Healthcare"
+                     class="img-fluid rounded shadow-lg"
+                     onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'600\' height=\'400\'%3E%3Crect fill=\'%23667eea\' width=\'600\' height=\'400\'/%3E%3Ctext fill=\'%23ffffff\' font-family=\'Arial\' font-size=\'24\' x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EHealthcare Excellence%3C/text%3E%3C/svg%3E'">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="container mb-5">
+    <div class="row g-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card">
+                <i class="fas fa-user-injured text-primary" style="font-size: 2.5rem;"></i>
+                <div class="stat-number text-primary">15,000+</div>
+                <p class="text-muted mb-0">Happy Patients</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card">
+                <i class="fas fa-user-md text-success" style="font-size: 2.5rem;"></i>
+                <div class="stat-number text-success">150+</div>
+                <p class="text-muted mb-0">Expert Doctors</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card">
+                <i class="fas fa-hospital text-info" style="font-size: 2.5rem;"></i>
+                <div class="stat-number text-info">25+</div>
+                <p class="text-muted mb-0">Specialties</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card">
+                <i class="fas fa-award text-warning" style="font-size: 2.5rem;"></i>
+                <div class="stat-number text-warning">10+</div>
+                <p class="text-muted mb-0">Years of Service</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- About Us Section -->
+<section id="about" class="container my-5 py-5">
+    <div class="row align-items-center">
+        <div class="col-lg-6 mb-4 mb-lg-0">
+            <img src="https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=600"
+                 alt="About Us"
+                 class="img-fluid rounded shadow"
+                 onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'600\' height=\'400\'%3E%3Crect fill=\'%23f0f0f0\' width=\'600\' height=\'400\'/%3E%3Ctext fill=\'%23666\' font-family=\'Arial\' font-size=\'24\' x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EAbout Our Clinic%3C/text%3E%3C/svg%3E'">
+        </div>
+        <div class="col-lg-6">
+            <span class="badge bg-primary mb-3">ABOUT US</span>
+            <h2 class="display-5 fw-bold mb-4">Leading Healthcare Innovation Since 2014</h2>
+            <p class="text-muted mb-4">
+                We are dedicated to providing exceptional healthcare services through advanced technology and compassionate care.
+                Our state-of-the-art clinic management system ensures seamless patient experiences from booking to treatment.
+            </p>
+            <div class="row g-3">
+                <div class="col-6">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-check-circle text-success fs-4 me-3"></i>
+                        <span>24/7 Emergency Care</span>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-check-circle text-success fs-4 me-3"></i>
+                        <span>Expert Medical Team</span>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-check-circle text-success fs-4 me-3"></i>
+                        <span>Modern Equipment</span>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-check-circle text-success fs-4 me-3"></i>
+                        <span>Digital Records</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Services Section -->
+<section id="services" class="bg-light py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="badge bg-primary mb-3">OUR SERVICES</span>
+            <h2 class="display-5 fw-bold">Comprehensive Healthcare Solutions</h2>
+            <p class="text-muted">Experience modern healthcare management at your fingertips</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-4 col-md-6">
+                <div class="card feature-card">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-primary bg-opacity-10 text-primary">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <h4 class="mb-3">Easy Appointment Booking</h4>
+                        <p class="text-muted">Schedule appointments with your preferred doctors in just a few clicks. Real-time availability and instant confirmation.</p>
+                        <div class="mt-3">
+                            <span class="service-badge">Online Booking</span>
+                            <span class="service-badge">Reminders</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card feature-card">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-success bg-opacity-10 text-success">
+                            <i class="fas fa-file-medical"></i>
+                        </div>
+                        <h4 class="mb-3">Digital Medical Records</h4>
+                        <p class="text-muted">Access your complete medical history anytime, anywhere. Secure, organized, and always available when you need it.</p>
+                        <div class="mt-3">
+                            <span class="service-badge">Secure Storage</span>
+                            <span class="service-badge">Easy Access</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card feature-card">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-info bg-opacity-10 text-info">
+                            <i class="fas fa-user-md"></i>
+                        </div>
+                        <h4 class="mb-3">Expert Medical Team</h4>
+                        <p class="text-muted">Connect with board-certified specialists across various medical fields. Quality care from experienced professionals.</p>
+                        <div class="mt-3">
+                            <span class="service-badge">Specialists</span>
+                            <span class="service-badge">Verified Doctors</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card feature-card">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-warning bg-opacity-10 text-warning">
+                            <i class="fas fa-pills"></i>
+                        </div>
+                        <h4 class="mb-3">Prescription Management</h4>
+                        <p class="text-muted">Digital prescriptions sent directly to your pharmacy. Track medications and receive refill reminders automatically.</p>
+                        <div class="mt-3">
+                            <span class="service-badge">E-Prescriptions</span>
+                            <span class="service-badge">Refill Alerts</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card feature-card">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-danger bg-opacity-10 text-danger">
+                            <i class="fas fa-heartbeat"></i>
+                        </div>
+                        <h4 class="mb-3">24/7 Emergency Support</h4>
+                        <p class="text-muted">Round-the-clock emergency services and support. We're here when you need us most with immediate assistance.</p>
+                        <div class="mt-3">
+                            <span class="service-badge">Emergency Care</span>
+                            <span class="service-badge">Quick Response</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card feature-card">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-purple bg-opacity-10 text-primary">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h4 class="mb-3">Health Analytics</h4>
+                        <p class="text-muted">Track your health progress with comprehensive analytics and reports. Data-driven insights for better health decisions.</p>
+                        <div class="mt-3">
+                            <span class="service-badge">Health Tracking</span>
+                            <span class="service-badge">Reports</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Specialties Section -->
+<section class="container my-5 py-5">
+    <div class="text-center mb-5">
+        <span class="badge bg-primary mb-3">MEDICAL SPECIALTIES</span>
+        <h2 class="display-5 fw-bold">Wide Range of Medical Services</h2>
+        <p class="text-muted">Expert care across multiple specialties</p>
+    </div>
+
+    <div class="row g-3 text-center">
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="p-3 border rounded hover-shadow">
+                <i class="fas fa-heart text-danger fs-3 mb-2"></i>
+                <p class="mb-0 fw-bold">Cardiology</p>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="p-3 border rounded hover-shadow">
+                <i class="fas fa-brain text-info fs-3 mb-2"></i>
+                <p class="mb-0 fw-bold">Neurology</p>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="p-3 border rounded hover-shadow">
+                <i class="fas fa-child text-warning fs-3 mb-2"></i>
+                <p class="mb-0 fw-bold">Pediatrics</p>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="p-3 border rounded hover-shadow">
+                <i class="fas fa-bone text-secondary fs-3 mb-2"></i>
+                <p class="mb-0 fw-bold">Orthopedics</p>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="p-3 border rounded hover-shadow">
+                <i class="fas fa-eye text-primary fs-3 mb-2"></i>
+                <p class="mb-0 fw-bold">Ophthalmology</p>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="p-3 border rounded hover-shadow">
+                <i class="fas fa-tooth text-success fs-3 mb-2"></i>
+                <p class="mb-0 fw-bold">Dentistry</p>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="p-3 border rounded hover-shadow">
+                <i class="fas fa-venus text-pink fs-3 mb-2"></i>
+                <p class="mb-0 fw-bold">Gynecology</p>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="p-3 border rounded hover-shadow">
+                <i class="fas fa-lungs text-info fs-3 mb-2"></i>
+                <p class="mb-0 fw-bold">Pulmonology</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials Section -->
+<section class="bg-light py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="badge bg-primary mb-3">TESTIMONIALS</span>
+            <h2 class="display-5 fw-bold">What Our Patients Say</h2>
+            <p class="text-muted">Real experiences from real people</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="testimonial-card">
+                    <div class="mb-3">
+                        <i class="fas fa-star text-warning"></i>
+                        <i class="fas fa-star text-warning"></i>
+                        <i class="fas fa-star text-warning"></i>
+                        <i class="fas fa-star text-warning"></i>
+                        <i class="fas fa-star text-warning"></i>
+                    </div>
+                    <p class="text-muted mb-4">"The online booking system is incredibly convenient. I was able to schedule my appointment in minutes, and the doctor was excellent!"</p>
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0">Sarah Johnson</h6>
+                            <small class="text-muted">Patient since 2022</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="testimonial-card">
+                    <div class="mb-3">
+                        <i class="fas fa-star text-warning"></i>
+                        <i class="fas fa-star text-warning"></i>
+                        <i class="fas fa-star text-warning"></i>
+                        <i class="fas fa-star text-warning"></i>
+                        <i class="fas fa-star text-warning"></i>
+                    </div>
+                    <p class="text-muted mb-4">"Outstanding medical care and staff. The digital records system makes it so easy to track my health history. Highly recommend!"</p>
+                    <div class="d-flex align-items-center">
+                        <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0">Michael Chen</h6>
+                            <small class="text-muted">Patient since 2021</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="testimonial-card">
+                    <div class="mb-3">
+                        <i class="fas fa-star text-warning"></i>
+                        <i class="fas fa-star text-warning"></i>
+                        <i class="fas fa-star text-warning"></i>
+                        <i class="fas fa-star text-warning"></i>
+                        <i class="fas fa-star text-warning"></i>
+                    </div>
+                    <p class="text-muted mb-4">"The best clinic I've ever been to. Professional staff, modern facilities, and excellent patient care. Thank you for everything!"</p>
+                    <div class="d-flex align-items-center">
+                        <div class="bg-info text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0">Emily Rodriguez</h6>
+                            <small class="text-muted">Patient since 2020</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="cta-section">
+    <div class="container text-center">
+        <h2 class="display-4 fw-bold mb-4">Ready to Experience Better Healthcare?</h2>
+        <p class="lead mb-5">Join thousands of satisfied patients who trust us with their health</p>
+        <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+            <a href="@Url.Action("Register", "Account")" class="btn btn-light btn-lg px-5 me-md-3">
+                <i class="fas fa-user-plus me-2"></i>Register Now
+            </a>
+            <a href="@Url.Action("Login", "Account")" class="btn btn-outline-light btn-lg px-5">
+                <i class="fas fa-sign-in-alt me-2"></i>Sign In
+            </a>
+        </div>
+        <div class="mt-5">
+            <p class="mb-2">Questions? Call us at <strong>+1 (555) 123-4567</strong></p>
+            <p class="mb-0">Available Monday - Friday, 8:00 AM - 6:00 PM</p>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+}

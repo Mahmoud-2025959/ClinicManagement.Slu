@@ -1,0 +1,182 @@
+using ClinicManagement.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace ClinicManagement.Infrastructure.DbContext
+{
+    public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>
+    {
+        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+        public DbSet<Patient> Patients { get; set; }
+        public DbSet<Doctor> Doctors { get; set; }
+        public DbSet<Appointment> Appointments { get; set; }
+        public DbSet<MedicalRecord> MedicalRecords { get; set; }
+        public DbSet<Specialization> Specializations { get; set; }
+        public DbSet<DoctorSpecialization> DoctorSpecializations { get; set; }
+        public DbSet<DoctorSchedule> DoctorSchedules { get; set; }
+        public DbSet<RefreshToken> RefreshTokens { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // -----------------------------
+            //  ApplicationUser configuration
+            // -----------------------------
+            modelBuilder.Entity<ApplicationUser>(entity =>
+            {
+                entity.Property(u => u.firstname)
+                      .IsRequired()
+                      .HasMaxLength(50);
+
+                entity.Property(u => u.lastname)
+                      .IsRequired()
+                      .HasMaxLength(50);
+
+                entity.Property(u => u.profilepictureurl)
+                      .HasMaxLength(500);
+
+                entity.HasIndex(u => u.IsActive);
+            });
+
+            // -----------------------------
+            // ApplicationRole configuration
+            // -----------------------------
+            modelBuilder.Entity<ApplicationRole>(entity =>
+            {
+                entity.Property(r => r.Description)
+                      .HasMaxLength(200);
+            });
+
+            // -----------------------------
+            // Patient ←→ ApplicationUser
+            // -----------------------------
+            modelBuilder.Entity<Patient>()
+                .HasOne(p => p.User)
+                .WithMany()
+                .HasForeignKey(p => p.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // -----------------------------
+            // Doctor ←→ ApplicationUser
+            // -----------------------------
+            modelBuilder.Entity<Doctor>()
+                .HasOne(d => d.User)
+                .WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // -----------------------------
+            // Doctor Decimal Fix
+            // -----------------------------
+            modelBuilder.Entity<Doctor>()
+                .Property(d => d.ConsultationFee)
+                .HasPrecision(10, 2);
+
+            // -----------------------------
+            // Appointment relationships
+            // -----------------------------
+            modelBuilder.Entity<Appointment>()
+                .HasOne(a => a.Patient)
+                .WithMany(p => p.Appointments)
+                .HasForeignKey(a => a.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Appointment>()
+                .HasOne(a => a.Doctor)
+                .WithMany(d => d.Appointments)
+                .HasForeignKey(a => a.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Indexes
+            modelBuilder.Entity<Appointment>()
+                .HasIndex(a => new { a.DoctorId, a.AppointmentDate, a.StartTime });
+
+            modelBuilder.Entity<Appointment>()
+                .HasIndex(a => new { a.PatientId, a.AppointmentDate });
+
+            // -----------------------------
+            // MedicalRecord relationships
+            // -----------------------------
+            modelBuilder.Entity<MedicalRecord>()
+                .HasOne(m => m.Patient)
+                .WithMany(p => p.MedicalRecords)
+                .HasForeignKey(m => m.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<MedicalRecord>()
+                .HasOne(m => m.Doctor)
+                .WithMany()
+                .HasForeignKey(m => m.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<MedicalRecord>()
+                .HasOne(m => m.Appointment)
+                .WithMany(a => a.MedicalRecords)
+                .HasForeignKey(m => m.AppointmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Decimal Fix
+            modelBuilder.Entity<MedicalRecord>()
+                .Property(m => m.Temperature)
+                .HasPrecision(5, 2);
+
+            // -----------------------------
+            // Patient Decimal Fix
+            // -----------------------------
+            modelBuilder.Entity<Patient>()
+                .Property(p => p.Height)
+                .HasPrecision(5, 2);
+
+            modelBuilder.Entity<Patient>()
+                .Property(p => p.Weight)
+                .HasPrecision(5, 2);
+
+            // -----------------------------
+            // DoctorSpecialization Many-to-Many
+            // -----------------------------
+            modelBuilder.Entity<DoctorSpecialization>()
+                .HasKey(ds => new { ds.DoctorId, ds.SpecializationId });
+
+            modelBuilder.Entity<DoctorSpecialization>()
+                .HasOne(ds => ds.Doctor)
+                .WithMany(d => d.Specializations)
+                .HasForeignKey(ds => ds.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DoctorSpecialization>()
+                .HasOne(ds => ds.Specialization)
+                .WithMany(s => s.DoctorSpecializations)
+                .HasForeignKey(ds => ds.SpecializationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Appointment>()
+    .Property(a => a.Fee)
+    .HasPrecision(18, 2);
+
+            // -----------------------------
+            // DoctorSchedule configuration
+            // -----------------------------
+            modelBuilder.Entity<DoctorSchedule>()
+                .HasOne(ds => ds.Doctor)
+                .WithMany(d => d.Schedules)
+                .HasForeignKey(ds => ds.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DoctorSchedule>()
+                .HasIndex(ds => new { ds.DoctorId, ds.DayOfWeek })
+                .IsUnique();
+
+            // -----------------------------
+            // Make ALL relationships Restrict by default
+            // (safe for Clinic systems)
+            // -----------------------------
+            foreach (var fk in modelBuilder.Model.GetEntityTypes()
+                       .SelectMany(e => e.GetForeignKeys()))
+            {
+                fk.DeleteBehavior = DeleteBehavior.Restrict;
+            }
+        }
+    }
+}

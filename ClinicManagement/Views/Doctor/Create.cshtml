@@ -1,0 +1,522 @@
+﻿@model ClinicManagement.Application.DTOs.CreateDoctorDto
+
+@{
+    ViewData["Title"] = "Add New Doctor";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-user-md fa-2x me-3"></i>
+                        <div>
+                            <h4 class="mb-0">Add New Doctor</h4>
+                            <small class="opacity-75">Fill in all required fields marked with *</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4">
+                    <form asp-action="Create" method="post" id="createDoctorForm">
+                        @Html.AntiForgeryToken()
+
+                        <!-- Personal Information Section -->
+                        <div class="section-header mb-4">
+                            <h5 class="text-primary">
+                                <i class="fas fa-user-circle me-2"></i>Personal Information
+                            </h5>
+                            <hr class="mt-1">
+                        </div>
+
+                        <div class="row">
+                            <!-- Name - Required -->
+                            <div class="col-md-12 mb-3">
+                                <label asp-for="Name" class="form-label fw-bold">
+                                    Full Name <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-user"></i>
+                                    </span>
+                                    <input asp-for="Name" class="form-control"
+                                           placeholder="Enter full name"
+                                           required />
+                                </div>
+                                <span asp-validation-for="Name" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <!-- Professional Information Section -->
+                        <div class="section-header mb-4 mt-4">
+                            <h5 class="text-primary">
+                                <i class="fas fa-briefcase-medical me-2"></i>Professional Information
+                            </h5>
+                            <hr class="mt-1">
+                        </div>
+
+                        <div class="row">
+                            <!-- Specialty - Required -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Specialty" class="form-label fw-bold">
+                                    Specialty <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-stethoscope"></i>
+                                    </span>
+                                    <select asp-for="Specialty" class="form-select" required>
+                                        <option value="">Select Specialty</option>
+                                        <option value="Cardiology">Cardiology</option>
+                                        <option value="Dermatology">Dermatology</option>
+                                        <option value="Neurology">Neurology</option>
+                                        <option value="Pediatrics">Pediatrics</option>
+                                        <option value="Orthopedics">Orthopedics</option>
+                                        <option value="Gynecology">Gynecology</option>
+                                        <option value="Ophthalmology">Ophthalmology</option>
+                                        <option value="Psychiatry">Psychiatry</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <span asp-validation-for="Specialty" class="text-danger small"></span>
+                            </div>
+
+                            <!-- License Number - Required -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="LicenseNumber" class="form-label fw-bold">
+                                    License Number <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-id-card"></i>
+                                    </span>
+                                    <input asp-for="LicenseNumber" class="form-control"
+                                           placeholder="MED-123456"
+                                           required />
+                                </div>
+                                <span asp-validation-for="LicenseNumber" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <!-- Qualifications - Required -->
+                        <div class="mb-3">
+                            <label asp-for="Qualifications" class="form-label fw-bold">
+                                Qualifications <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="fas fa-graduation-cap"></i>
+                                </span>
+                                <textarea asp-for="Qualifications" class="form-control"
+                                          rows="3"
+                                          placeholder="MBBS, MD, PhD, etc."
+                                          required></textarea>
+                            </div>
+                            <span asp-validation-for="Qualifications" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Years of Experience - Required -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="YearsOfExperience" class="form-label fw-bold">
+                                    Years of Experience <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-calendar-alt"></i>
+                                    </span>
+                                    <input asp-for="YearsOfExperience" class="form-control"
+                                           type="number"
+                                           min="0"
+                                           max="50"
+                                           placeholder="0"
+                                           required />
+                                </div>
+                                <span asp-validation-for="YearsOfExperience" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Consultation Fee - Required -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ConsultationFee" class="form-label fw-bold">
+                                    Consultation Fee <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-money-bill-wave"></i>
+                                    </span>
+                                    <input asp-for="ConsultationFee" class="form-control"
+                                           type="number"
+                                           min="0"
+                                           step="0.01"
+                                           placeholder="0.00"
+                                           required />
+                                    <span class="input-group-text">EGP</span>
+                                </div>
+                                <span asp-validation-for="ConsultationFee" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <!-- Contact Information Section -->
+                        <div class="section-header mb-4 mt-4">
+                            <h5 class="text-primary">
+                                <i class="fas fa-address-card me-2"></i>Contact Information
+                            </h5>
+                            <hr class="mt-1">
+                        </div>
+
+                        <div class="row">
+                            <!-- Office Phone - Required -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="OfficePhone" class="form-label fw-bold">
+                                    Office Phone <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-phone"></i>
+                                    </span>
+                                    <input asp-for="OfficePhone" class="form-control"
+                                           placeholder="+20 123 456 7890"
+                                           required />
+                                </div>
+                                <span asp-validation-for="OfficePhone" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Office Address - Required -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="OfficeAddress" class="form-label fw-bold">
+                                    Office Address <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-map-marker-alt"></i>
+                                    </span>
+                                    <input asp-for="OfficeAddress" class="form-control"
+                                           placeholder="Street, City, Country"
+                                           required />
+                                </div>
+                                <span asp-validation-for="OfficeAddress" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <!-- Working Hours Section -->
+                        <div class="section-header mb-4 mt-4">
+                            <h5 class="text-primary">
+                                <i class="fas fa-clock me-2"></i>Working Hours
+                            </h5>
+                            <hr class="mt-1">
+                        </div>
+
+                        <div class="row">
+                            <!-- Start Time - Required -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="StartTime" class="form-label fw-bold">
+                                    Start Time <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-hourglass-start"></i>
+                                    </span>
+                                    <input asp-for="StartTime" class="form-control"
+                                           type="time"
+                                           value="09:00"
+                                           required />
+                                </div>
+                                <span asp-validation-for="StartTime" class="text-danger small"></span>
+                                <small class="text-muted">Format: HH:mm (24-hour)</small>
+                            </div>
+
+                            <!-- End Time - Required -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="EndTime" class="form-label fw-bold">
+                                    End Time <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-hourglass-end"></i>
+                                    </span>
+                                    <input asp-for="EndTime" class="form-control"
+                                           type="time"
+                                           value="17:00"
+                                           required />
+                                </div>
+                                <span asp-validation-for="EndTime" class="text-danger small"></span>
+                                <small class="text-muted">Format: HH:mm (24-hour)</small>
+                            </div>
+                        </div>
+
+                        <!-- Working Days - Required -->
+                        <div class="mb-3">
+                            <label asp-for="WorkingDays" class="form-label fw-bold">
+                                Working Days <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="fas fa-calendar-day"></i>
+                                </span>
+                                <input asp-for="WorkingDays" class="form-control"
+                                       placeholder="e.g., Monday-Friday, Saturday"
+                                       required />
+                                <span class="input-group-text">
+                                    <i class="fas fa-info-circle"
+                                       data-bs-toggle="tooltip"
+                                       title="Separate days with comma (e.g., Monday, Wednesday, Friday)"></i>
+                                </span>
+                            </div>
+                            <span asp-validation-for="WorkingDays" class="text-danger small"></span>
+                            <small class="text-muted">Example: Monday, Wednesday, Friday or Monday-Friday</small>
+                        </div>
+
+                        <!-- Additional Information -->
+                        <div class="section-header mb-4 mt-4">
+                            <h5 class="text-primary">
+                                <i class="fas fa-info-circle me-2"></i>Additional Information
+                            </h5>
+                            <hr class="mt-1">
+                        </div>
+
+                        <!-- Bio - Optional -->
+                        <div class="mb-3">
+                            <label asp-for="Bio" class="form-label">
+                                <i class="fas fa-file-medical me-1"></i>Bio / About
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="fas fa-edit"></i>
+                                </span>
+                                <textarea asp-for="Bio" class="form-control"
+                                          rows="4"
+                                          placeholder="Brief description about the doctor's expertise and approach..."></textarea>
+                            </div>
+                            <span asp-validation-for="Bio" class="text-danger small"></span>
+                            <small class="text-muted">Optional - Maximum 500 characters</small>
+                        </div>
+
+                        <!-- Availability - Required -->
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsAvailable" class="form-check-input" type="checkbox" role="switch" checked />
+                                <label asp-for="IsAvailable" class="form-check-label fw-bold">
+                                    Currently Available for Appointments
+                                </label>
+                            </div>
+                            <span asp-validation-for="IsAvailable" class="text-danger small"></span>
+                        </div>
+
+                        <!-- User Account Section -->
+                        <div class="section-header mb-4 mt-4">
+                            <h5 class="text-primary">
+                                <i class="fas fa-user-lock me-2"></i>User Account
+                            </h5>
+                            <hr class="mt-1">
+                        </div>
+
+                        <div class="row">
+                            <!-- Email - Required -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Email" class="form-label fw-bold">
+                                    Email (for login) <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-envelope"></i>
+                                    </span>
+                                    <input asp-for="Email" class="form-control"
+                                           type="email"
+                                           placeholder="doctor@clinic.com"
+                                           required />
+                                </div>
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                                <div class="form-text">This will be used for login credentials</div>
+                            </div>
+
+                            <!-- Password - Required -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Password" class="form-label fw-bold">
+                                    Password <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-key"></i>
+                                    </span>
+                                    <input asp-for="Password" class="form-control"
+                                           type="password"
+                                           placeholder="********"
+                                           required />
+                                    <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <span asp-validation-for="Password" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <!-- Confirm Password - Required -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ConfirmPassword" class="form-label fw-bold">
+                                    Confirm Password <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-key"></i>
+                                    </span>
+                                    <input asp-for="ConfirmPassword" class="form-control"
+                                           type="password"
+                                           placeholder="********"
+                                           required />
+                                </div>
+                                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <div>
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Fields marked with <span class="text-danger">*</span> are required
+                                </small>
+                            </div>
+                            <div class="btn-group" role="group">
+                                <a asp-action="Index" class="btn btn-outline-secondary px-4">
+                                    <i class="fas fa-times me-2"></i>Cancel
+                                </a>
+                                <button type="reset" class="btn btn-warning px-4">
+                                    <i class="fas fa-redo me-2"></i>Reset
+                                </button>
+                                <button type="submit" class="btn btn-success px-4" id="submitBtn">
+                                    <i class="fas fa-save me-2"></i>Create Doctor
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .section-header {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .input-group-text {
+            background-color: #f8f9fa;
+            border-right: 0;
+        }
+
+        .form-control:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+        }
+
+        .card-header {
+            border-radius: 15px 15px 0 0 !important;
+        }
+
+        .btn-group .btn {
+            border-radius: 8px;
+            margin-left: 10px;
+        }
+
+        .required-field::after {
+            content: " *";
+            color: #dc3545;
+        }
+    </style>
+}
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Password toggle
+            const togglePassword = document.getElementById('togglePassword');
+            const passwordInput = document.getElementById('Password');
+
+            if (togglePassword) {
+                togglePassword.addEventListener('click', function() {
+                    const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                    passwordInput.setAttribute('type', type);
+                    this.innerHTML = type === 'password' ? '<i class="fas fa-eye"></i>' : '<i class="fas fa-eye-slash"></i>';
+                });
+            }
+
+            // Real-time password confirmation validation
+            const password = document.getElementById('Password');
+            const confirmPassword = document.getElementById('ConfirmPassword');
+
+            function validatePasswordMatch() {
+                if (password.value !== confirmPassword.value && confirmPassword.value !== '') {
+                    confirmPassword.classList.add('is-invalid');
+                    confirmPassword.classList.remove('is-valid');
+                    return false;
+                } else if (confirmPassword.value !== '') {
+                    confirmPassword.classList.remove('is-invalid');
+                    confirmPassword.classList.add('is-valid');
+                    return true;
+                }
+                return true;
+            }
+
+            if (password && confirmPassword) {
+                password.addEventListener('input', validatePasswordMatch);
+                confirmPassword.addEventListener('input', validatePasswordMatch);
+            }
+
+            // Form validation
+            const form = document.getElementById('createDoctorForm');
+            const submitBtn = document.getElementById('submitBtn');
+
+            form.addEventListener('submit', function(e) {
+                // Check password match
+                if (!validatePasswordMatch()) {
+                    e.preventDefault();
+                    alert('Passwords do not match!');
+                    confirmPassword.focus();
+                    return;
+                }
+
+                if (!form.checkValidity()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    // Scroll to first invalid field
+                    const firstInvalid = form.querySelector(':invalid');
+                    if (firstInvalid) {
+                        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        firstInvalid.focus();
+                    }
+                } else {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Creating...';
+                }
+            });
+
+            // Initialize tooltips
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+        });
+    </script>
+}

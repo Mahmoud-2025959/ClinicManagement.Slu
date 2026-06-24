@@ -1,0 +1,343 @@
+﻿@model IEnumerable<ClinicManagement.Application.DTOs.DoctorDto>
+
+@{
+    ViewData["Title"] = "Our Medical Team";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="page-header bg-gradient-primary text-white rounded-3 p-5">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-4 fw-bold mb-2">
+                            <i class="fas fa-user-md me-3"></i>Our Medical Team
+                        </h1>
+                        <p class="lead mb-0">Meet our team of experienced and dedicated healthcare professionals</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="avatar-circle bg-white text-primary mx-auto">
+                            <i class="fas fa-stethoscope fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Actions Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <form asp-action="Search" method="get" class="row g-3">
+                                <div class="col-md-8">
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-primary text-white">
+                                            <i class="fas fa-search"></i>
+                                        </span>
+                                        <input type="text" name="specialty" class="form-control"
+                                               placeholder="Search by specialty (e.g., Cardiology, Dermatology)..."
+                                               value="@ViewBag.SearchSpecialty">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                                        <i class="fas fa-search me-2"></i>Search
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex gap-2 justify-content-end">
+                                <a asp-action="Available" class="btn btn-success btn-lg">
+                                    <i class="fas fa-calendar-check me-2"></i>Find Available
+                                </a>
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <a asp-action="Create" class="btn btn-primary btn-lg">
+                                        <i class="fas fa-plus me-2"></i>Add Doctor
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doctors Grid -->
+    @if (!Model.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg text-center py-5">
+                    <div class="card-body">
+                        <i class="fas fa-search fa-4x text-muted mb-3"></i>
+                        <h3 class="text-muted">No Doctors Found</h3>
+                        <p class="text-muted mb-4">We couldn't find any doctors matching your criteria.</p>
+                        <div class="d-flex gap-2 justify-content-center">
+                            <a asp-action="List" class="btn btn-primary btn-lg">
+                                <i class="fas fa-redo me-2"></i>View All Doctors
+                            </a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-action="Create" class="btn btn-success btn-lg">
+                                    <i class="fas fa-plus me-2"></i>Add First Doctor
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var doctor in Model)
+            {
+                <div class="col-xl-4 col-lg-6 col-md-6 mb-4">
+                    <div class="card doctor-card h-100 shadow-lg">
+                        <div class="card-header position-relative">
+                            <div class="doctor-image bg-gradient-primary text-white rounded-top text-center py-4">
+                                <i class="fas fa-user-md fa-4x"></i>
+                            </div>
+                            <div class="availability-badge position-absolute top-0 end-0 m-3">
+                                <span class="badge @(doctor.IsAvailable ? "bg-success" : "bg-danger") badge-lg">
+                                    <i class="fas @(doctor.IsAvailable ? "fa-check-circle" : "fa-times-circle") me-1"></i>
+                                    @(doctor.IsAvailable ? "Available" : "Busy")
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-body text-center">
+                            <h4 class="card-title text-primary mb-1">Dr. @doctor.FirstName @doctor.LastName</h4>
+                            <p class="text-muted mb-3">@doctor.Specialty</p>
+
+                            <div class="doctor-info mb-3">
+                                <div class="row text-center g-2">
+                                    <div class="col-6">
+                                        <div class="info-item bg-light rounded p-2">
+                                            <i class="fas fa-graduation-cap text-info mb-1"></i>
+                                            <small class="d-block text-muted">Qualification</small>
+                                            <strong class="text-dark">@doctor.Qualifications</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="info-item bg-light rounded p-2">
+                                            <i class="fas fa-briefcase text-warning mb-1"></i>
+                                            <small class="d-block text-muted">Experience</small>
+                                            <strong class="text-dark">@doctor.YearsOfExperience yrs</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="doctor-contact mb-3">
+                                <div class="row g-1">
+                                    <div class="col-12">
+                                        <p class="mb-1">
+                                            <i class="fas fa-dollar-sign text-success me-2"></i>
+                                            <strong class="text-success">Consultation: $@doctor.ConsultationFee</strong>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(doctor.Bio) && doctor.Bio.Length > 100)
+                            {
+                                <div class="doctor-bio mb-3">
+                                    <p class="text-muted small">
+                                        @doctor.Bio.Substring(0, 100)...
+                                    </p>
+                                </div>
+                            }
+                        </div>
+                        <div class="card-footer bg-transparent border-top-0">
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <a asp-action="Details" asp-route-id="@doctor.Id"
+                                       class="btn btn-outline-primary btn-sm w-100">
+                                        <i class="fas fa-eye me-1"></i>View
+                                    </a>
+                                </div>
+                                <div class="col-4">
+                                    @if (User.IsInRole("Patient"))
+                                    {
+                                        @if (doctor.IsAvailable)
+                                        {
+                                            <a asp-controller="Appointment" asp-action="Book" asp-route-doctorId="@doctor.Id"
+                                               class="btn btn-primary btn-sm w-100">
+                                                <i class="fas fa-calendar-plus me-1"></i>Book
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn btn-secondary btn-sm w-100" disabled>
+                                                <i class="fas fa-calendar-times me-1"></i>Busy
+                                            </button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="Details" asp-route-id="@doctor.Id"
+                                           class="btn btn-info btn-sm w-100">
+                                            <i class="fas fa-info-circle me-1"></i>Details
+                                        </a>
+                                    }
+                                </div>
+                                <div class="col-4">
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <div class="dropdown">
+                                            <button class="btn btn-outline-secondary btn-sm w-100 dropdown-toggle"
+                                                    type="button" data-bs-toggle="dropdown">
+                                                <i class="fas fa-cog"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                <li>
+                                                    <a class="dropdown-item text-warning" asp-action="Edit" asp-route-id="@doctor.Id">
+                                                        <i class="fas fa-edit me-2"></i>Edit
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item text-danger" asp-action="Delete" asp-route-id="@doctor.Id">
+                                                        <i class="fas fa-trash me-2"></i>Delete
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    }
+                                    else if (User.IsInRole("Doctor"))
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@doctor.Id"
+                                           class="btn btn-outline-warning btn-sm w-100">
+                                            <i class="fas fa-edit me-1"></i>Edit
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Statistics Section -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-light">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-bar me-2 text-primary"></i>Medical Team Statistics
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-3">
+                                <div class="stat-item">
+                                    <h3 class="text-primary mb-0">@Model.Count()</h3>
+                                    <small class="text-muted">Total Doctors</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-item">
+                                    <h3 class="text-success mb-0">@Model.Count(d => d.IsAvailable)</h3>
+                                    <small class="text-muted">Available Now</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-item">
+                                    <h3 class="text-info mb-0">@Model.Select(d => d.Specialty).Distinct().Count()</h3>
+                                    <small class="text-muted">Specialties</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-item">
+                                    <h3 class="text-warning mb-0">@Model.Average(d => d.YearsOfExperience).ToString("F1")</h3>
+                                    <small class="text-muted">Avg. Experience (Years)</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Styles {
+    <style>
+        .page-header {
+            background: linear-gradient(135deg, #0d6efd 0%, #6610f2 100%);
+        }
+
+        .avatar-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .doctor-card {
+            border: none;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+            .doctor-card:hover {
+                transform: translateY(-10px);
+                box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+            }
+
+        .doctor-image {
+            background: linear-gradient(135deg, #0d6efd 0%, #6610f2 100%);
+        }
+
+        .badge-lg {
+            font-size: 0.8rem;
+            padding: 0.5rem 0.75rem;
+        }
+
+        .info-item {
+            transition: all 0.3s ease;
+        }
+
+            .info-item:hover {
+                background-color: #f8f9fa;
+                transform: scale(1.02);
+            }
+
+        .btn {
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+            .btn:hover:not(.disabled) {
+                transform: translateY(-2px);
+            }
+
+        .stat-item {
+            padding: 1rem;
+        }
+
+            .stat-item h3 {
+                font-weight: 700;
+            }
+
+        .shadow-lg {
+            box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+        }
+
+        .dropdown-menu {
+            border-radius: 10px;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+    </style>
+}

@@ -1,0 +1,223 @@
+@model IEnumerable<ClinicManagement.Application.DTOs.AppointmentDto>
+@{
+    ViewData["Title"] = "Appointments List";
+}
+
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 text-dark fw-bold mb-0">Appointments Directory</h1>
+            <p class="text-muted small mb-0">Search, filter, and manage all appointments recorded in the system.</p>
+        </div>
+        <a asp-action="NewAppointment" class="btn btn-primary shadow-sm rounded-pill px-4">
+            <i class="fas fa-plus-circle me-2"></i>New Appointment
+        </a>
+    </div>
+
+    <!-- Alert Messages -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4 rounded-3" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm mb-4 rounded-3" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Filter Card -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4 bg-light">
+        <div class="card-body p-4">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold text-secondary">Doctor</label>
+                    <select name="doctorId" class="form-select rounded-3" asp-items="ViewBag.Doctors">
+                        <option value="">-- All Doctors --</option>
+                    </select>
+                </div>
+                <div class="col-md-2.5 col-sm-6">
+                    <label class="form-label fw-semibold text-secondary">Start Date</label>
+                    <input type="date" name="startDate" class="form-control rounded-3" value="@ViewBag.StartDate" />
+                </div>
+                <div class="col-md-2.5 col-sm-6">
+                    <label class="form-label fw-semibold text-secondary">End Date</label>
+                    <input type="date" name="endDate" class="form-control rounded-3" value="@ViewBag.EndDate" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold text-secondary">Status</label>
+                    <select name="status" class="form-select rounded-3">
+                        <option value="">-- All Statuses --</option>
+                        <option value="Scheduled" selected="@(ViewBag.SelectedStatus == "Scheduled")">Scheduled</option>
+                        <option value="Completed" selected="@(ViewBag.SelectedStatus == "Completed")">Completed</option>
+                        <option value="Cancelled" selected="@(ViewBag.SelectedStatus == "Cancelled")">Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <div class="d-flex w-100 gap-2">
+                        <button type="submit" class="btn btn-primary rounded-3 flex-grow-1">
+                            <i class="fas fa-filter me-2"></i>Apply
+                        </button>
+                        <a asp-action="AppointmentList" class="btn btn-outline-secondary rounded-3" title="Clear Filters">
+                            <i class="fas fa-sync-alt"></i>
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Appointments Grid View -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-body p-0">
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5">
+                    <div class="p-3 bg-light rounded-circle d-inline-block mb-3 text-muted" style="width: 60px; height: 60px;">
+                        <i class="fas fa-folder-open fa-lg mt-2"></i>
+                    </div>
+                    <h5 class="text-muted fw-bold">No appointments found</h5>
+                    <p class="text-muted small">Try adjusting your filters or book a new appointment.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle table-hover mb-0">
+                        <thead class="table-light text-secondary text-uppercase fs-7 border-0">
+                            <tr>
+                                <th class="ps-4 border-0">Appointment ID</th>
+                                <th class="border-0">Patient</th>
+                                <th class="border-0">Doctor</th>
+                                <th class="border-0">Date & Time</th>
+                                <th class="border-0">Type</th>
+                                <th class="border-0">Status</th>
+                                <th class="border-0 text-end pe-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var app in Model)
+                            {
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="fw-bold text-dark">@app.AppointmentNumber</div>
+                                        <small class="text-muted">Fee: $@app.Fee.ToString("F2")</small>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@app.PatientName</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold text-dark">@app.DoctorName</div>
+                                    </td>
+                                    <td>
+                                        <div class="text-dark">@app.AppointmentDate.ToString("yyyy-MM-dd")</div>
+                                        <small class="text-primary bg-primary bg-opacity-10 rounded px-2 py-0.5 fw-semibold">
+                                            @DateTime.Today.Add(app.StartTime).ToString("hh:mm tt") - @DateTime.Today.Add(app.EndTime).ToString("hh:mm tt")
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary border-0 px-2 py-1 rounded-pill">
+                                            @app.AppointmentType
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if (app.IsCompleted)
+                                        {
+                                            <span class="badge bg-success bg-opacity-10 text-success border-0 px-3 py-1.5 rounded-pill fw-semibold">
+                                                <i class="fas fa-check-circle me-1"></i>Completed
+                                            </span>
+                                        }
+                                        else if (app.IsCancelled)
+                                        {
+                                            <span class="badge bg-danger bg-opacity-10 text-danger border-0 px-3 py-1.5 rounded-pill fw-semibold">
+                                                <i class="fas fa-times-circle me-1"></i>Cancelled
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-primary bg-opacity-10 text-primary border-0 px-3 py-1.5 rounded-pill fw-semibold">
+                                                <i class="fas fa-calendar-check me-1"></i>Scheduled
+                                            </span>
+                                        }
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        @if (!app.IsCancelled && !app.IsCompleted)
+                                        {
+                                            <button class="btn btn-outline-danger btn-sm rounded-pill px-3 cancel-modal-trigger" 
+                                                    data-bs-toggle="modal" data-bs-target="#cancelModal" 
+                                                    data-id="@app.Id" data-number="@app.AppointmentNumber">
+                                                <i class="fas fa-ban me-1"></i>Cancel
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted fs-8">No actions</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Confirmation Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="cancelModalLabel">Cancel Appointment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="CancelAppointment" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body p-4">
+                    <p class="text-muted">Are you sure you want to cancel appointment <span id="targetAppNumber" class="fw-bold text-dark"></span>?</p>
+                    <input type="hidden" name="id" id="cancelAppId" />
+                    
+                    <div class="mb-3">
+                        <label for="cancellationReason" class="form-label fw-semibold text-secondary">Cancellation Reason *</label>
+                        <textarea class="form-control rounded-3" name="reason" id="cancellationReason" rows="3" required placeholder="Please enter the reason for cancellation..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Keep Booking</button>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4">Cancel Appointment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Set up cancel modal data
+            $('.cancel-modal-trigger').click(function () {
+                var id = $(this).data('id');
+                var number = $(this).data('number');
+                
+                $('#cancelAppId').val(id);
+                $('#targetAppNumber').text(number);
+                $('#cancellationReason').val('');
+            });
+        });
+    </script>
+}
+
+<style>
+    .fs-7 {
+        font-size: 0.8rem;
+    }
+    .fs-8 {
+        font-size: 0.75rem;
+    }
+</style>

@@ -1,0 +1,251 @@
+@model IEnumerable<ClinicManagement.Application.DTOs.AppointmentDto>
+@{
+    ViewData["Title"] = "Secretary Dashboard";
+}
+
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 text-dark fw-bold mb-0">Secretary Dashboard</h1>
+            <p class="text-muted small">Manage clinic check-ins, bookings, and patient flows.</p>
+        </div>
+        <div>
+            <a asp-action="NewAppointment" class="btn btn-primary btn-lg shadow-sm rounded-pill px-4">
+                <i class="fas fa-plus-circle me-2"></i>New Appointment
+            </a>
+        </div>
+    </div>
+
+    <!-- Alert Messages -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4 rounded-3" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm mb-4 rounded-3" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Stat Cards -->
+    <div class="row g-4 mb-5">
+        <!-- Today's Count -->
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden position-relative stats-card-primary text-white" style="background: linear-gradient(135deg, #4f46e5, #06b6d4);">
+                <div class="card-body p-4 position-relative z-index-2">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="p-3 bg-white bg-opacity-20 rounded-3">
+                            <i class="fas fa-calendar-day fa-lg"></i>
+                        </div>
+                        <span class="badge bg-white bg-opacity-25 rounded-pill px-3">Today</span>
+                    </div>
+                    <h3 class="display-5 fw-bold mb-1">@ViewBag.TodayCount</h3>
+                    <p class="card-text mb-0 text-white text-opacity-75">Scheduled Appointments</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tomorrow's Count -->
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden position-relative text-white" style="background: linear-gradient(135deg, #059669, #10b981);">
+                <div class="card-body p-4 position-relative z-index-2">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="p-3 bg-white bg-opacity-20 rounded-3">
+                            <i class="fas fa-calendar-plus fa-lg"></i>
+                        </div>
+                        <span class="badge bg-white bg-opacity-25 rounded-pill px-3">Tomorrow</span>
+                    </div>
+                    <h3 class="display-5 fw-bold mb-1">@ViewBag.TomorrowCount</h3>
+                    <p class="card-text mb-0 text-white text-opacity-75">Upcoming Bookings</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Completed Today -->
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden position-relative text-white" style="background: linear-gradient(135deg, #d97706, #f59e0b);">
+                <div class="card-body p-4 position-relative z-index-2">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="p-3 bg-white bg-opacity-20 rounded-3">
+                            <i class="fas fa-check-double fa-lg"></i>
+                        </div>
+                        <span class="badge bg-white bg-opacity-25 rounded-pill px-3">Progress</span>
+                    </div>
+                    <h3 class="display-5 fw-bold mb-1">@ViewBag.CompletedToday</h3>
+                    <p class="card-text mb-0 text-white text-opacity-75">Completed Visits Today</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Registered Patients -->
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden position-relative text-white" style="background: linear-gradient(135deg, #db2777, #ec4899);">
+                <div class="card-body p-4 position-relative z-index-2">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="p-3 bg-white bg-opacity-20 rounded-3">
+                            <i class="fas fa-users fa-lg"></i>
+                        </div>
+                        <span class="badge bg-white bg-opacity-25 rounded-pill px-3">Patients</span>
+                    </div>
+                    <h3 class="display-5 fw-bold mb-1">@ViewBag.TotalPatients</h3>
+                    <p class="card-text mb-0 text-white text-opacity-75">Registered in Clinic</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="row g-4">
+        <!-- Upcoming Appointments Today Table -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-transparent border-0 p-4 pb-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="fw-bold text-dark mb-0">Upcoming Today</h4>
+                        <p class="text-muted small mb-0">List of patients arriving next.</p>
+                    </div>
+                    <a asp-action="AppointmentList" class="btn btn-light btn-sm rounded-pill px-3">View All</a>
+                </div>
+                <div class="card-body p-4">
+                    @if (!Model.Any())
+                    {
+                        <div class="text-center py-5">
+                            <div class="p-3 bg-light rounded-circle d-inline-block mb-3 text-muted" style="width: 60px; height: 60px;">
+                                <i class="fas fa-calendar-times fa-lg mt-2"></i>
+                            </div>
+                            <h5 class="text-muted fw-bold">No upcoming appointments today</h5>
+                            <p class="text-muted small">All appointments for today are completed or cancelled.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table align-middle table-hover mb-0">
+                                <thead class="table-light text-secondary text-uppercase fs-7 border-0">
+                                    <tr>
+                                        <th class="border-0">Time</th>
+                                        <th class="border-0">Patient</th>
+                                        <th class="border-0">Doctor</th>
+                                        <th class="border-0">Type</th>
+                                        <th class="border-0 text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var app in Model)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold p-2">
+                                                    <i class="far fa-clock me-1"></i>@DateTime.Today.Add(app.StartTime).ToString("hh:mm tt")
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="avatar bg-light text-primary fw-bold rounded-circle p-2 me-2 text-center" style="width: 38px; height: 38px;">
+                                                        @app.PatientName.Substring(0, Math.Min(2, app.PatientName.Length)).ToUpper()
+                                                    </div>
+                                                    <div>
+                                                        <div class="fw-bold text-dark">@app.PatientName</div>
+                                                        <small class="text-muted">ID: @app.AppointmentNumber</small>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="fw-semibold text-dark">@app.DoctorName</div>
+                                                <small class="text-muted">@app.AppointmentType</small>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-secondary bg-opacity-10 text-secondary border-0 px-2 py-1 rounded-pill">
+                                                    @app.AppointmentType
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                <div class="dropdown">
+                                                    <button class="btn btn-link btn-sm text-secondary p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                        <i class="fas fa-ellipsis-v"></i>
+                                                    </button>
+                                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3">
+                                                        <li>
+                                                            <form asp-action="CancelAppointment" method="post" onsubmit="return confirm('Are you sure you want to cancel this appointment?');">
+                                                                @Html.AntiForgeryToken()
+                                                                <input type="hidden" name="id" value="@app.Id" />
+                                                                <input type="hidden" name="reason" value="Cancelled by Secretary" />
+                                                                <button type="submit" class="dropdown-item text-danger">
+                                                                    <i class="fas fa-ban me-2"></i>Cancel Booking
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                    </ul>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Links / Shortcuts -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 bg-light h-100">
+                <div class="card-body p-4">
+                    <h4 class="fw-bold text-dark mb-4">Quick Tasks</h4>
+                    
+                    <div class="d-grid gap-3">
+                        <a asp-action="NewAppointment" class="btn btn-white border-0 shadow-sm text-start p-3 rounded-3 d-flex align-items-center hover-lift bg-white">
+                            <div class="p-3 bg-primary bg-opacity-10 text-primary rounded-3 me-3">
+                                <i class="fas fa-user-plus fa-lg"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark">Register Walk-in & Book</h6>
+                                <small class="text-muted">Add patient bio and book slot instantly.</small>
+                            </div>
+                        </a>
+
+                        <a asp-action="AppointmentList" class="btn btn-white border-0 shadow-sm text-start p-3 rounded-3 d-flex align-items-center hover-lift bg-white">
+                            <div class="p-3 bg-success bg-opacity-10 text-success rounded-3 me-3">
+                                <i class="fas fa-clipboard-list fa-lg"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark">Search Appointments</h6>
+                                <small class="text-muted">Filter list of all booked slots.</small>
+                            </div>
+                        </a>
+
+                        <a asp-controller="Doctor" asp-action="Available" class="btn btn-white border-0 shadow-sm text-start p-3 rounded-3 d-flex align-items-center hover-lift bg-white">
+                            <div class="p-3 bg-info bg-opacity-10 text-info rounded-3 me-3">
+                                <i class="fas fa-clock fa-lg"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark">Doctor Working Schedules</h6>
+                                <small class="text-muted">Check working hours and specialties.</small>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-lift {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .hover-lift:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.08) !important;
+    }
+    .fs-7 {
+        font-size: 0.8rem;
+    }
+</style>

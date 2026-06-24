@@ -1,0 +1,107 @@
+﻿@model ClinicManagement.Application.DTOs.UpdatePatientDto
+
+@{
+    ViewData["Title"] = "Edit Patient Profile";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>Edit Patient Profile
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <h5 class="text-primary mb-4">
+                            <i class="fas fa-heartbeat me-2"></i>Medical Information
+                        </h5>
+
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group mb-3">
+                                    <label asp-for="BloodType" class="form-label">Blood Type</label>
+                                    <select asp-for="BloodType" class="form-select">
+                                        <option value="">Select Blood Type</option>
+                                        <option value="A+">A+</option>
+                                        <option value="A-">A-</option>
+                                        <option value="B+">B+</option>
+                                        <option value="B-">B-</option>
+                                        <option value="AB+">AB+</option>
+                                        <option value="AB-">AB-</option>
+                                        <option value="O+">O+</option>
+                                        <option value="O-">O-</option>
+                                    </select>
+                                    <span asp-validation-for="BloodType" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group mb-3">
+                                    <label asp-for="Height" class="form-label">Height (cm)</label>
+                                    <input asp-for="Height" class="form-control" type="number" min="50" max="250" />
+                                    <span asp-validation-for="Height" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group mb-3">
+                                    <label asp-for="Weight" class="form-label">Weight (kg)</label>
+                                    <input asp-for="Weight" class="form-control" type="number" min="10" max="300" />
+                                    <span asp-validation-for="Weight" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="InsuranceProvider" class="form-label">Insurance Provider</label>
+                                    <input asp-for="InsuranceProvider" class="form-control" />
+                                    <span asp-validation-for="InsuranceProvider" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="InsurancePolicyNumber" class="form-label">Policy Number</label>
+                                    <input asp-for="InsurancePolicyNumber" class="form-control" />
+                                    <span asp-validation-for="InsurancePolicyNumber" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="EmergencyContactPhone" class="form-label">Emergency Contact</label>
+                            <input asp-for="EmergencyContactPhone" class="form-control" />
+                            <span asp-validation-for="EmergencyContactPhone" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-4">
+                            <label asp-for="MedicalHistory" class="form-label">Medical History</label>
+                            <textarea asp-for="MedicalHistory" class="form-control" rows="4"
+                                      placeholder="Any known allergies, chronic conditions, past surgeries, etc..."></textarea>
+                            <span asp-validation-for="MedicalHistory" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a asp-action="Profile" class="btn btn-secondary me-md-2">
+                                <i class="fas fa-times me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-save me-1"></i>Update Profile
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

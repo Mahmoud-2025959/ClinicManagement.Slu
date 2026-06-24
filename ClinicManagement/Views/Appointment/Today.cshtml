@@ -1,0 +1,51 @@
+﻿@model IEnumerable<ClinicManagement.Application.DTOs.AppointmentDto>
+
+@{
+    ViewData["Title"] = "Today's Appointments";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="page-header bg-gradient-success text-white rounded-3 p-5">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-4 fw-bold mb-2">
+                            <i class="fas fa-calendar-day me-3"></i>Today's Appointments
+                        </h1>
+                        <p class="lead mb-0">Appointments scheduled for @DateTime.Today.ToString("MMM dd, yyyy")</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="avatar-circle bg-white text-success mx-auto">
+                            <i class="fas fa-calendar-check fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- يمكنك استخدام نفس محتوى Manage مع بعض التعديلات -->
+    @if (!Model.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg text-center py-5">
+                    <div class="card-body">
+                        <i class="fas fa-calendar-check fa-4x text-muted mb-3"></i>
+                        <h3 class="text-muted">No Appointments Today</h3>
+                        <p class="text-muted mb-4">There are no appointments scheduled for today.</p>
+                        <a asp-action="Book" class="btn btn-primary btn-lg">
+                            <i class="fas fa-plus me-2"></i>Book New Appointment
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- نفس جدول Manage -->
+        @await Html.PartialAsync("_AppointmentsTable", Model)
+    }
+</div>

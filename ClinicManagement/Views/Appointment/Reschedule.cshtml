@@ -1,0 +1,117 @@
+﻿@using ClinicManagement.Application.DTOs
+@model RescheduleAppointmentDto 
+
+@{
+    ViewData["Title"] = "Reschedule Appointment";
+    var originalAppointment = ViewBag.OriginalAppointment as ClinicManagement.Application.DTOs.AppointmentDto;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="page-header bg-gradient-warning text-dark rounded-3 p-4">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-6 fw-bold mb-2">
+                            <i class="fas fa-calendar-alt me-3"></i>
+                            Reschedule Appointment
+                        </h1>
+                        <p class="lead mb-0">
+                            Change the date and time for an existing appointment
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-edit me-2"></i>Reschedule Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Original Appointment Info -->
+                    @if (originalAppointment != null)
+                    {
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-info-circle me-2"></i>Original Appointment</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Patient:</strong> @originalAppointment.PatientName<br>
+                                    <strong>Doctor:</strong> @originalAppointment.DoctorName
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Date:</strong> @originalAppointment.AppointmentDate.ToString("MMM dd, yyyy")<br>
+                                    <strong>Time:</strong> @originalAppointment.StartTime.ToString(@"hh\:mm") - @originalAppointment.EndTime.ToString(@"hh\:mm")
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <form asp-action="Reschedule" method="post">
+                        <input type="hidden" asp-for="AppointmentId" />
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="NewAppointmentDate" class="form-label">New Appointment Date *</label>
+                                    <input asp-for="NewAppointmentDate" type="date" class="form-control"
+                                           min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                    <span asp-validation-for="NewAppointmentDate" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label asp-for="NewStartTime" class="form-label">Start Time *</label>
+                                    <input asp-for="NewStartTime" type="time" class="form-control" />
+                                    <span asp-validation-for="NewStartTime" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label asp-for="NewEndTime" class="form-label">End Time *</label>
+                                    <input asp-for="NewEndTime" type="time" class="form-control" />
+                                    <span asp-validation-for="NewEndTime" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-4">
+                            <label asp-for="RescheduleReason" class="form-label">Reschedule Reason (Optional)</label>
+                            <textarea asp-for="RescheduleReason" class="form-control" rows="3"
+                                      placeholder="Please provide a reason for rescheduling..."></textarea>
+                            <span asp-validation-for="RescheduleReason" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a asp-action="MyAppointments" class="btn btn-secondary me-md-2">
+                                <i class="fas fa-arrow-left me-2"></i>Back to Appointments
+                            </a>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-calendar-check me-2"></i>Reschedule Appointment
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        $(document).ready(function() {
+            // Set minimum date to today
+            var today = new Date().toISOString().split('T')[0];
+            $('#NewAppointmentDate').attr('min', today);
+        });
+    </script>
+}

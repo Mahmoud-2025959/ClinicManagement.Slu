@@ -1,0 +1,550 @@
+﻿using ClinicManagement.Application.Contracts;
+using ClinicManagement.Application.DTOs;
+using ClinicManagement.Domain.Entities;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Security.Claims;
+
+namespace ClinicManagement.Web.Controllers
+{
+    [Authorize]
+    public class AppointmentController : Controller
+    {
+        private readonly IAppointmentService _appointmentService;
+        private readonly IDoctorService _doctorService;
+        private readonly IPatientService _patientService;
+        private readonly ILogger<AppointmentController> _logger;
+
+        public AppointmentController(
+            IAppointmentService appointmentService,
+            IDoctorService doctorService,
+            IPatientService patientService,
+            ILogger<AppointmentController> logger)
+        {
+            _appointmentService = appointmentService;
+            _doctorService = doctorService;
+            _patientService = patientService;
+            _logger = logger;
+        }
+
+        // GET: /Appointment/MyAppointments
+        [HttpGet]
+        [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
+        public async Task<IActionResult> MyAppointments()
+        {
+            try
+            {
+                _logger.LogInformation("Loading current user appointments");
+                var appointments = await _appointmentService.GetCurrentUserAppointmentsAsync(User);
+                return View(appointments);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading user appointments");
+                TempData["Error"] = "An error occurred while loading your appointments.";
+                return View(new List<AppointmentDto>());
+            }
+        }
+
+        // GET: /Appointment/Book
+        [HttpGet]
+        [Authorize(Roles = "Admin,Secretary,Patient")]
+        public async Task<IActionResult> Book(Guid? doctorId, Guid? patientId)
+        {
+            try
+            {
+                // For Patients: Check if profile exists
+                if (User.IsInRole("Patient"))
+                {
+                    var patientDto = await _patientService.GetCurrentPatientAsync(User);
+                    if (patientDto == null)
+                    {
+                        TempData["Warning"] = "Please complete your patient profile before booking an appointment.";
+                        return RedirectToAction("Create", "Patient");
+                    }
+                    ViewBag.CurrentPatientId = patientDto.Id;
+                }
+
+                var createAppointmentDto = new CreateAppointmentDto
+                {
+                    AppointmentDate = DateTime.Today.AddDays(1),
+                    StartTime = new TimeSpan(9, 0, 0),
+                    EndTime = new TimeSpan(9, 30, 0),
+                    AppointmentType = "General Checkup"
+                }; 
+                var viewModel = new BookAppointmentViewModel
+                {
+                    AppointmentDate = DateTime.Today.AddDays(1),
+                    StartTime = new TimeSpan(9, 0, 0),
+                    EndTime = new TimeSpan(9, 30, 0),
+                    AppointmentType = "General Checkup"
+                };
+
+                // Set DoctorId if provided
+                if (User.IsInRole("Patient"))
+                {
+                    var patientDto = await _patientService.GetCurrentPatientAsync(User);
+                    if (patientDto == null)
+                    {
+                        TempData["Warning"] = "Please complete your patient profile before booking an appointment.";
+                        return RedirectToAction("Create", "Patient");
+                    }
+
+                    viewModel.CurrentPatientId = patientDto.Id;
+                    viewModel.CurrentPatientName = $"{patientDto.FirstName} {patientDto.LastName}";
+                    viewModel.PatientId = patientDto.Id; // Auto-fill
+                }
+
+                // Set DoctorId if provided
+                if (doctorId.HasValue)
+                {
+                    var doctor = await _doctorService.GetDoctorByIdAsync(doctorId.Value, User);
+                    if (doctor != null)
+                    {
+                        viewModel.DoctorId = doctor.Id;
+                        ViewBag.DoctorName = $"Dr. {doctor.FirstName} {doctor.LastName}";
+                    }
+                }
+
+
+                // For Admin/Secretary: Set PatientId if provided
+                if (patientId.HasValue && (User.IsInRole("Admin") || User.IsInRole("Secretary")))
+                {
+                    createAppointmentDto.PatientId = patientId.Value;
+                }
+             
+
+                await LoadBookingFormDataAsync();
+                return View(createAppointmentDto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading booking form");
+                TempData["Error"] = "An error occurred while loading booking form.";
+                return RedirectToAction("List", "Doctor");
+            }
+        }
+
+        // POST: /Appointment/Book
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,Secretary,Patient")]
+        public async Task<IActionResult> Book(CreateAppointmentDto createAppointmentDto)
+        {
+            try
+            {
+                // Validate model
+                if (!ModelState.IsValid)
+                {
+                    await LoadBookingFormDataAsync();
+                    return View(createAppointmentDto);
+                }
+
+                // Auto-fill PatientId for Patients
+                if (User.IsInRole("Patient") && createAppointmentDto.PatientId == Guid.Empty)
+                {
+                    var currentPatient = await _patientService.GetCurrentPatientAsync(User);
+                    if (currentPatient != null)
+                    {
+                        createAppointmentDto.PatientId = currentPatient.Id;
+                    }
+                    else
+                    {
+                        TempData["Error"] = "Please complete your patient profile first.";
+                        return RedirectToAction("Create", "Patient");
+                    }
+                }
+
+                // Validate required fields
+                if (createAppointmentDto.PatientId == Guid.Empty)
+                {
+                    ModelState.AddModelError("PatientId", "Please select a patient.");
+                    await LoadBookingFormDataAsync();
+                    return View(createAppointmentDto);
+                }
+
+                if (createAppointmentDto.DoctorId == Guid.Empty)
+                {
+                    ModelState.AddModelError("DoctorId", "Please select a doctor.");
+                    await LoadBookingFormDataAsync();
+                    return View(createAppointmentDto);
+                }
+
+                // Validate date and time
+                if (createAppointmentDto.AppointmentDate < DateTime.Today)
+                {
+                    ModelState.AddModelError("AppointmentDate", "Appointment date cannot be in the past.");
+                    await LoadBookingFormDataAsync();
+                    return View(createAppointmentDto);
+                }
+
+                if (createAppointmentDto.EndTime <= createAppointmentDto.StartTime)
+                {
+                    ModelState.AddModelError("EndTime", "End time must be after start time.");
+                    await LoadBookingFormDataAsync();
+                    return View(createAppointmentDto);
+                }
+
+                // Check availability
+                var isAvailable = await _appointmentService.CheckAvailabilityAsync(
+                    createAppointmentDto.DoctorId,
+                    createAppointmentDto.AppointmentDate,
+                    createAppointmentDto.StartTime,
+                    createAppointmentDto.EndTime);
+
+                if (!isAvailable)
+                {
+                    ModelState.AddModelError(string.Empty, "This time slot is not available. Please choose another time.");
+                    await LoadBookingFormDataAsync();
+                    return View(createAppointmentDto);
+                }
+
+                // Create appointment
+                var appointmentDto = await _appointmentService.CreateAppointmentAsync(createAppointmentDto, User);
+
+                // Get patient and doctor info for success message
+                var patient = await _patientService.GetPatientByIdAsync(createAppointmentDto.PatientId, User);
+                var doctor = await _doctorService.GetDoctorByIdAsync(createAppointmentDto.DoctorId, User);
+
+                TempData["Success"] = $"Appointment booked successfully! " +
+                    $"Appointment #: {appointmentDto.AppointmentNumber}, " +
+                    $"Date: {appointmentDto.AppointmentDate:dd/MM/yyyy}, " +
+                    $"Time: {appointmentDto.StartTime:hh\\:mm} - {appointmentDto.EndTime:hh\\:mm}";
+
+                return RedirectToAppropriatePage();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error booking appointment");
+
+                // User-friendly error messages
+                var errorMessage = ex.Message.Contains("conflict", StringComparison.OrdinalIgnoreCase)
+                    ? "This appointment time conflicts with an existing appointment. Please choose another time."
+                    : $"An error occurred while booking appointment: {ex.Message}";
+
+                TempData["Error"] = errorMessage;
+                await LoadBookingFormDataAsync();
+                return View(createAppointmentDto);
+            }
+        }
+
+        private async Task LoadBookingFormDataAsync()
+        {
+            try
+            {
+                // تحميل الأطباء وتحويلهم إلى SelectListItem
+                var doctors = await _doctorService.GetAllDoctorsAsync(User);
+                ViewBag.Doctors = doctors.Select(d => new SelectListItem
+                {
+                    Value = d.Id.ToString(),
+                    Text = $"Dr. {d.FirstName} {d.LastName} - {d.Specialty}"
+                }).ToList();
+
+                if (User.IsInRole("Admin") || User.IsInRole("Secretary"))
+                {
+                    // تحميل المرضى وتحويلهم إلى SelectListItem
+                    var patients = await _patientService.GetAllPatientsAsync(User);
+                    ViewBag.Patients = patients.Select(p => new SelectListItem
+                    {
+                        Value = p.Id.ToString(),
+                        Text = $"{p.FirstName} {p.LastName} - {p.Email}"
+                    }).ToList();
+                }
+                else if (User.IsInRole("Patient"))
+                {
+                    var currentPatient = await _patientService.GetCurrentPatientAsync(User);
+                    if (currentPatient != null)
+                    {
+                        ViewBag.CurrentPatient = currentPatient;
+
+                        // إنشاء قائمة بمريض واحد فقط (المريض الحالي)
+                        ViewBag.Patients = new List<SelectListItem>
+                    {
+                        new SelectListItem
+                        {
+                            Value = currentPatient.Id.ToString(),
+                            Text = $"{currentPatient.FirstName} {currentPatient.LastName} (You)",
+                            Selected = true
+                        }
+                    };
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading form data");
+                // Continue without data, will be handled in view
+                ViewBag.Doctors = new List<SelectListItem>();
+                ViewBag.Patients = new List<SelectListItem>();
+            }
+        
+        }
+
+        private IActionResult RedirectToAppropriatePage()
+        {
+            if (User.IsInRole("Admin") || User.IsInRole("Secretary"))
+            {
+                return RedirectToAction("Manage");
+            }
+            else if (User.IsInRole("Doctor"))
+            {
+                return RedirectToAction("MySchedule", "Doctor");
+            }
+            else
+            {
+                return RedirectToAction("MyAppointments");
+            }
+        }
+
+        // GET: /Appointment/All
+        [HttpGet]
+        [Authorize(Roles = "Admin,Secretary,Doctor")]
+        public async Task<IActionResult> All([FromQuery]  AppointmentFilterDto filter)
+        {
+            try
+            {
+                var appointments = await _appointmentService.GetFilteredAppointmentsAsync(filter, User);
+                ViewBag.Filter = filter;
+                return View(appointments);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading all appointments");
+                TempData["Error"] = "An error occurred while loading appointments.";
+                return View(new List<AppointmentDto>());
+            }
+        }
+
+        // GET: /Appointment/Cancel/{id}
+        [HttpGet]
+        [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
+        public async Task<IActionResult> Cancel(Guid id)
+        {
+            try
+            {
+                var appointment = await _appointmentService.GetAppointmentByIdAsync(id, User);
+                var cancelDto = new CancelAppointmentDtoo();
+                ViewBag.Appointment = appointment;
+                return View(cancelDto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading cancel form");
+                TempData["Error"] = "An error occurred while loading cancellation form.";
+                return RedirectToAction("MyAppointments");
+            }
+        }
+
+        // POST: /Appointment/Cancel/{id}
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
+        public async Task<IActionResult> Cancel(Guid id, CancelAppointmentDtoo cancelDto)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    var appointment = await _appointmentService.GetAppointmentByIdAsync(id, User);
+                    ViewBag.Appointment = appointment;
+                    return View(cancelDto);
+                }
+
+                await _appointmentService.CancelAppointmentAsync(id, User, cancelDto.CancellationReason);
+                TempData["Success"] = "Appointment cancelled successfully!";
+                return RedirectToAction("MyAppointments");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error cancelling appointment");
+                TempData["Error"] = "An error occurred while cancelling appointment.";
+                return RedirectToAction("MyAppointments");
+            }
+        }
+
+        // POST: /Appointment/Complete/{id}
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,Doctor")]
+        public async Task<IActionResult> Complete(Guid id)
+        {
+            try
+            {
+                await _appointmentService.CompleteAppointmentAsync(id, User);
+                TempData["Success"] = "Appointment completed successfully!";
+                return RedirectToAction("MyAppointments");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error completing appointment");
+                TempData["Error"] = "An error occurred while completing appointment.";
+                return RedirectToAction("MyAppointments");
+            }
+        }
+
+        // GET: /Appointment/Details/{id}
+        [HttpGet]
+        [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
+        public async Task<IActionResult> Details(Guid id)
+        {
+            try
+            {
+                var appointment = await _appointmentService.GetAppointmentByIdAsync(id, User);
+                return View(appointment);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading appointment details");
+                TempData["Error"] = "An error occurred while loading appointment details.";
+                return RedirectToAction("MyAppointments");
+            }
+        }
+
+        // GET: /Appointment/Manage
+        [HttpGet]
+        [Authorize(Roles = "Admin,Secretary")]
+        public async Task<IActionResult> Manage([FromQuery] AppointmentFilterDto filter)
+        {
+            try
+            {
+                var appointments = await _appointmentService.GetFilteredAppointmentsAsync(filter, User);
+                ViewBag.Filter = filter;
+                ViewBag.Doctors = await _doctorService.GetAllDoctorsAsync(User);
+                ViewBag.Patients = await _patientService.GetAllPatientsAsync(User);
+                return View(appointments);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading appointments for management");
+                TempData["Error"] = "An error occurred while loading appointments.";
+                return View(new List<AppointmentDto>());
+            }
+        }
+
+        // GET: /Appointment/Edit/{id}
+        [HttpGet]
+        [Authorize(Roles = "Admin,Secretary")]
+        public async Task<IActionResult> Edit(Guid id)
+        {
+            try
+            {
+                var appointment = await _appointmentService.GetAppointmentByIdAsync(id, User);
+                ViewBag.Doctors = await _doctorService.GetAllDoctorsAsync(User);
+
+                var updateAppointmentDto = new UpdateAppointmentDto
+                {
+                    DoctorId = appointment.DoctorId,
+                    AppointmentDate = appointment.AppointmentDate,
+                    StartTime = appointment.StartTime,
+                    EndTime = appointment.EndTime,
+                    Description = appointment.Description,
+                    AppointmentType = appointment.AppointmentType
+                };
+
+                return View(updateAppointmentDto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading appointment for edit");
+                TempData["Error"] = "An error occurred while loading appointment.";
+                return RedirectToAction("Manage");
+            }
+        }
+
+        // POST: /Appointment/Edit/{id}
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,Secretary")]
+        public async Task<IActionResult> Edit(Guid id, UpdateAppointmentDto updateAppointmentDto)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    ViewBag.Doctors = await _doctorService.GetAllDoctorsAsync(User);
+                    return View(updateAppointmentDto);
+                }
+
+                // Validate time
+                if (updateAppointmentDto.EndTime <= updateAppointmentDto.StartTime)
+                {
+                    ModelState.AddModelError("EndTime", "End time must be after start time.");
+                    ViewBag.Doctors = await _doctorService.GetAllDoctorsAsync(User);
+                    return View(updateAppointmentDto);
+                }
+
+                await _appointmentService.UpdateAppointmentAsync(id, updateAppointmentDto, User);
+                TempData["Success"] = "Appointment updated successfully!";
+                return RedirectToAction("Manage");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating appointment");
+                TempData["Error"] = $"An error occurred while updating appointment: {ex.Message}";
+                ViewBag.Doctors = await _doctorService.GetAllDoctorsAsync(User);
+                return View(updateAppointmentDto);
+            }
+        }
+
+        // GET: /Appointment/Today
+        [HttpGet]
+        [Authorize(Roles = "Admin,Secretary,Doctor")]
+        public async Task<IActionResult> Today()
+        {
+            try
+            {
+                var appointments = await _appointmentService.GetTodayAppointmentsAsync(User);
+                return View(appointments);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading today's appointments");
+                TempData["Error"] = "An error occurred while loading today's appointments.";
+                return View(new List<AppointmentDto>());
+            }
+        }
+
+        // GET: /Appointment/Statistics
+        [HttpGet]
+        [Authorize(Roles = "Admin,Secretary,Doctor")]
+        public async Task<IActionResult> Statistics()
+        {
+            try
+            {
+                var statistics = await _appointmentService.GetAppointmentStatisticsAsync(User);
+                return View(statistics);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading appointment statistics");
+                TempData["Error"] = "An error occurred while loading statistics.";
+                return View(new AppointmentStatisticsDto());
+            }
+        }
+
+        // GET: /Appointment/AvailableSlots
+        [HttpGet]
+        [Authorize(Roles = "Admin,Secretary,Patient")]
+        public async Task<IActionResult> AvailableSlots(Guid doctorId, DateTime date)
+        {
+            try
+            {
+                var slots = await _appointmentService.GetAvailableSlotsAsync(doctorId, date, User);
+                var doctor = await _doctorService.GetDoctorByIdAsync(doctorId, User);
+
+                ViewBag.DoctorName = doctor != null ? $"Dr. {doctor.FirstName} {doctor.LastName}" : "Doctor";
+                ViewBag.SelectedDate = date;
+                ViewBag.DoctorId = doctorId;
+
+                return View(slots);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading available slots");
+                TempData["Error"] = "An error occurred while loading available slots.";
+                return View(new List<AppointmentSlotDto>());
+            }
+        }
+    }
+}

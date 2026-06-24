@@ -1,0 +1,305 @@
+﻿@model IEnumerable<ClinicManagement.Application.DTOs.DoctorDto>
+
+@{
+    ViewData["Title"] = "Available Doctors";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-lg bg-gradient-success text-white">
+                <div class="card-body p-5">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h1 class="display-5 fw-bold mb-2">
+                                <i class="fas fa-calendar-check me-3"></i>Available Doctors
+                            </h1>
+                            <p class="lead mb-0">Find doctors available for your preferred date and time</p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="availability-badge bg-white text-success rounded-pill px-4 py-2">
+                                <i class="fas fa-clock me-2"></i>
+                                <strong>@ViewBag.SearchDate.ToString("MMM dd, yyyy") at @ViewBag.SearchTime</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-sliders-h me-2 text-primary"></i>Adjust Search Criteria
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Preferred Date</label>
+                            <input type="date" name="date" class="form-control"
+                                   value="@ViewBag.SearchDate.ToString("yyyy-MM-dd")"
+                                   min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Preferred Time</label>
+                            <input type="time" name="time" class="form-control" value="@ViewBag.SearchTime">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-white">.</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search me-2"></i>Search Availability
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available Doctors -->
+    @if (!Model.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg text-center py-5">
+                    <div class="card-body">
+                        <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+                        <h3 class="text-muted">No Available Doctors</h3>
+                        <p class="text-muted mb-4">
+                            Sorry, no doctors are available for
+                            <strong>@ViewBag.SearchDate.ToString("MMM dd, yyyy") at @ViewBag.SearchTime</strong>.
+                        </p>
+                        <div class="d-flex justify-content-center gap-2">
+                            <a asp-action="List" class="btn btn-outline-primary">
+                                <i class="fas fa-list me-2"></i>View All Doctors
+                            </a>
+                            <button onclick="history.back()" class="btn btn-primary">
+                                <i class="fas fa-redo me-2"></i>Try Different Time
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-12 mb-3">
+                <div class="alert alert-success">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Found <strong>@Model.Count()</strong> doctors available for
+                    <strong>@ViewBag.SearchDate.ToString("MMM dd, yyyy") at @ViewBag.SearchTime</strong>
+                </div>
+            </div>
+
+            @foreach (var doctor in Model)
+            {
+                <div class="col-lg-6 col-md-6 mb-4">
+                    <div class="card available-doctor-card h-100 shadow-lg">
+                        <div class="card-header position-relative bg-transparent border-0">
+                            <div class="availability-ribbon position-absolute top-0 end-0">
+                                <span class="ribbon bg-success">Available</span>
+                            </div>
+                            <div class="doctor-header bg-gradient-primary text-white rounded-top p-4">
+                                <div class="row align-items-center">
+                                    <div class="col-3">
+                                        <div class="doctor-avatar bg-white text-primary rounded-circle">
+                                            <i class="fas fa-user-md fa-2x"></i>
+                                        </div>
+                                    </div>
+                                    <div class="col-9">
+                                        <h4 class="card-title mb-1">Dr. @doctor.FirstName @doctor.LastName</h4>
+                                        <p class="mb-0 opacity-75">@doctor.Specialty</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="doctor-qualifications mb-3">
+                                <div class="row g-2 text-center">
+                                    <div class="col-4">
+                                        <div class="qualification-item">
+                                            <i class="fas fa-graduation-cap text-info fa-lg mb-2"></i>
+                                            <h6 class="mb-1">@doctor.Qualifications</h6>
+                                            <small class="text-muted">Qualification</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="qualification-item">
+                                            <i class="fas fa-award text-warning fa-lg mb-2"></i>
+                                            <h6 class="mb-1">@doctor.YearsOfExperience yrs</h6>
+                                            <small class="text-muted">Experience</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="qualification-item">
+                                            <i class="fas fa-dollar-sign text-success fa-lg mb-2"></i>
+                                            <h6 class="mb-1">$@doctor.ConsultationFee</h6>
+                                            <small class="text-muted">Fee</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="availability-details mb-3">
+                                <div class="alert alert-success border-0">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-check-circle me-2 fa-lg"></i>
+                                        <div>
+                                            <strong>Confirmed Availability</strong>
+                                            <div class="small">@ViewBag.SearchDate.ToString("MMM dd, yyyy") at @ViewBag.SearchTime</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(doctor.Bio))
+                            {
+                                <div class="doctor-preview-bio">
+                                    <p class="text-muted small mb-0">
+                                        @(doctor.Bio.Length > 120 ? doctor.Bio.Substring(0, 120) + "..." : doctor.Bio)
+                                    </p>
+                                </div>
+                            }
+                        </div>
+                        <div class="card-footer bg-transparent border-top-0">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <a asp-action="Details" asp-route-id="@doctor.Id"
+                                       class="btn btn-outline-primary btn-sm w-100">
+                                        <i class="fas fa-eye me-1"></i>View Profile
+                                    </a>
+                                </div>
+                                <div class="col-6">
+                                    <a asp-controller="Appointment" asp-action="Book"
+                                       asp-route-doctorId="@doctor.Id"
+                                       class="btn btn-success btn-sm w-100">
+                                        <i class="fas fa-calendar-plus me-1"></i>Book Now
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Quick Booking Notice -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card bg-light border-0">
+                    <div class="card-body text-center">
+                        <h5 class="text-primary mb-2">
+                            <i class="fas fa-lightbulb me-2"></i>Quick Booking Tip
+                        </h5>
+                        <p class="text-muted mb-0">
+                            Found your preferred doctor? Click "Book Now" to schedule your appointment immediately.
+                            Slots are confirmed on a first-come, first-served basis.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Styles {
+    <style>
+        .bg-gradient-success {
+            background: linear-gradient(135deg, #198754 0%, #146c43 100%);
+        }
+
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, #0d6efd 0%, #6610f2 100%);
+        }
+
+        .availability-badge {
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .available-doctor-card {
+            border: none;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+            .available-doctor-card:hover {
+                transform: translateY(-8px);
+                box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+            }
+
+        .availability-ribbon .ribbon {
+            position: relative;
+            padding: 8px 20px;
+            color: white;
+            font-weight: 600;
+            font-size: 0.875rem;
+            border-radius: 0 0 0 10px;
+        }
+
+            .availability-ribbon .ribbon::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                right: -10px;
+                border-left: 10px solid #198754;
+                border-bottom: 10px solid transparent;
+            }
+
+        .doctor-avatar {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qualification-item {
+            padding: 10px;
+            border-radius: 10px;
+            background-color: #f8f9fa;
+            transition: all 0.3s ease;
+        }
+
+            .qualification-item:hover {
+                background-color: #e9ecef;
+                transform: scale(1.05);
+            }
+
+        .btn {
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+            .btn:hover {
+                transform: translateY(-2px);
+            }
+
+        .shadow-lg {
+            box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Set minimum date to tomorrow
+            const dateInput = document.querySelector('input[type="date"]');
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            dateInput.min = tomorrow.toISOString().split('T')[0];
+
+            // Auto-refresh availability every 2 minutes
+            setInterval(function() {
+                window.location.reload();
+            }, 120000);
+        });
+    </script>
+}

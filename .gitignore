@@ -1,0 +1,15 @@
+# Visual Studio
+.vs/
+[Bb]in/
+[Oo]bj/
+[Log]s/
+logs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# OS Files
+Thumbs.db
+ehthumbs.db
+Desktop.ini

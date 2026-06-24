@@ -1,0 +1,282 @@
+﻿@using ClinicManagement.Application.DTOs
+@model ClinicManagement.Application.DTOs.CreatePatientDto
+
+@{
+    ViewData["Title"] = "Complete Your Profile";
+    var model = Model ?? new CreatePatientDto
+    {
+        Email = "",
+        Phone = "",
+        PhoneNumber = "",
+        BloodType = "",
+        Allergies = "None",
+        MedicalHistory = "None",
+        InsuranceProvider = "None",
+        InsurancePolicyNumber = "None"
+    };
+}
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0">
+                        <i class="fas fa-user-plus me-2"></i>@ViewData["Title"]
+                    </h3>
+                </div>
+                <div class="card-body">
+
+                    @if (TempData["Warning"] != null)
+                    {
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>@TempData["Warning"]
+                        </div>
+                    }
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger">
+                            <h5>Please correct the following errors:</h5>
+                            <div asp-validation-summary="All" class="text-danger"></div>
+                        </div>
+                    }
+
+                    <form asp-action="CreateProfile" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <!-- المعلومات الأساسية -->
+                        <h5 class="mb-3 text-primary">
+                            <i class="fas fa-user me-2"></i>Basic Information
+                        </h5>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="FirstName" class="form-label">First Name *</label>
+                                <input asp-for="FirstName" class="form-control" required />
+                                <span asp-validation-for="FirstName" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="LastName" class="form-label">Last Name *</label>
+                                <input asp-for="LastName" class="form-control" required />
+                                <span asp-validation-for="LastName" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label">Email *</label>
+                                <input asp-for="Email" type="email" class="form-control" required />
+                                <span asp-validation-for="Email" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Phone" class="form-label">Phone *</label>
+                                <input asp-for="Phone" class="form-control" required />
+                                <span asp-validation-for="Phone" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <!-- الحقول الإضافية المطلوبة -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="PhoneNumber" class="form-label">Phone Number *</label>
+                                <input asp-for="PhoneNumber" class="form-control" required />
+                                <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="BloodType" class="form-label">Blood Type *</label>
+                                <select asp-for="BloodType" class="form-select" required>
+                                    <option value="">-- Select Blood Type --</option>
+                                    <option value="A+">A+</option>
+                                    <option value="A-">A-</option>
+                                    <option value="B+">B+</option>
+                                    <option value="B-">B-</option>
+                                    <option value="AB+">AB+</option>
+                                    <option value="AB-">AB-</option>
+                                    <option value="O+">O+</option>
+                                    <option value="O-">O-</option>
+                                    <option value="Unknown">Unknown</option>
+                                </select>
+                                <span asp-validation-for="BloodType" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="BirthDate" class="form-label">Date of Birth *</label>
+                                <input asp-for="BirthDate" type="date" class="form-control" required
+                                       max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                <span asp-validation-for="BirthDate" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Gender" class="form-label">Gender *</label>
+                                <select asp-for="Gender" class="form-select" required>
+                                    <option value="">-- Select Gender --</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                    <option value="Prefer not to say">Prefer not to say</option>
+                                </select>
+                                <span asp-validation-for="Gender" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <!-- المعلومات الطبية -->
+                        <h5 class="mb-3 text-primary mt-4">
+                            <i class="fas fa-heartbeat me-2"></i>Medical Information
+                        </h5>
+
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <label asp-for="Allergies" class="form-label">Allergies *</label>
+                                <textarea asp-for="Allergies" class="form-control" rows="2" required
+                                          placeholder="List any allergies (e.g., Penicillin, Peanuts, etc.)"></textarea>
+                                <span asp-validation-for="Allergies" class="text-danger"></span>
+                                <small class="form-text text-muted">If none, please write 'None'</small>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <label asp-for="MedicalHistory" class="form-label">Medical History *</label>
+                                <textarea asp-for="MedicalHistory" class="form-control" rows="3" required
+                                          placeholder="List any previous medical conditions, surgeries, or chronic illnesses"></textarea>
+                                <span asp-validation-for="MedicalHistory" class="text-danger"></span>
+                                <small class="form-text text-muted">If none, please write 'None'</small>
+                            </div>
+                        </div>
+
+                        <!-- معلومات التأمين -->
+                        <h5 class="mb-3 text-primary mt-4">
+                            <i class="fas fa-file-medical me-2"></i>Insurance Information
+                        </h5>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="InsuranceProvider" class="form-label">Insurance Provider *</label>
+                                <input asp-for="InsuranceProvider" class="form-control" required
+                                       placeholder="e.g., Blue Cross, Aetna, etc." />
+                                <span asp-validation-for="InsuranceProvider" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="InsurancePolicyNumber" class="form-label">Policy Number *</label>
+                                <input asp-for="InsurancePolicyNumber" class="form-control" required
+                                       placeholder="Your insurance policy number" />
+                                <span asp-validation-for="InsurancePolicyNumber" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <!-- معلومات إضافية -->
+                        <h5 class="mb-3 text-primary mt-4">
+                            <i class="fas fa-info-circle me-2"></i>Additional Information
+                        </h5>
+
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <label asp-for="Address" class="form-label">Address</label>
+                                <textarea asp-for="Address" class="form-control" rows="3"
+                                          placeholder="Enter your full address..."></textarea>
+                                <span asp-validation-for="Address" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="EmergencyContactName" class="form-label">Emergency Contact Name</label>
+                                <input asp-for="EmergencyContactName" class="form-control"
+                                       placeholder="Name of emergency contact" />
+                                <span asp-validation-for="EmergencyContactName" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="EmergencyContactPhone" class="form-label">Emergency Contact Phone</label>
+                                <input asp-for="EmergencyContactPhone" class="form-control"
+                                       placeholder="Phone number of emergency contact" />
+                                <span asp-validation-for="EmergencyContactPhone" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" required id="termsAgreement">
+                                    <label class="form-check-label" for="termsAgreement">
+                                        I confirm that the information provided is accurate and complete *
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex gap-2 justify-content-end">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Complete Profile
+                                    </button>
+                                    <a asp-action="Index" asp-controller="Home" class="btn btn-secondary">Cancel</a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+         document.addEventListener('DOMContentLoaded', function() {
+            // منع إرسال النموذج إذا لم يتم الموافقة على الشروط
+            const form = document.querySelector('form');
+            const termsCheckbox = document.getElementById('termsAgreement');
+
+            form.addEventListener('submit', function(e) {
+                if (!termsCheckbox.checked) {
+                    e.preventDefault();
+                    alert('Please agree to the terms by checking the checkbox.');
+                    termsCheckbox.focus();
+                }
+            });
+
+            // تعيين الحد الأقصى لتاريخ الميلاد (يجب أن يكون 18 سنة على الأقل)
+            const dobInput = document.getElementById('DateOfBirth');
+            const maxDate = new Date();
+            maxDate.setFullYear(maxDate.getFullYear() - 18);
+            dobInput.max = maxDate.toISOString().split('T')[0];
+        });
+        document.addEventListener('DOMContentLoaded', function() {
+            // منع إرسال النموذج إذا لم يتم الموافقة على الشروط
+            const form = document.querySelector('form');
+            const termsCheckbox = document.getElementById('termsAgreement');
+
+            form.addEventListener('submit', function(e) {
+                if (!termsCheckbox.checked) {
+                    e.preventDefault();
+                    alert('Please agree to the terms by checking the checkbox.');
+                    termsCheckbox.focus();
+                }
+            });
+
+            // تعيين الحد الأقصى لتاريخ الميلاد (يجب أن يكون 18 سنة على الأقل)
+            const dobInput = document.getElementById('DateOfBirth');
+            const maxDate = new Date();
+            maxDate.setFullYear(maxDate.getFullYear() - 18);
+            dobInput.max = maxDate.toISOString().split('T')[0];
+
+            // تعيين قيم افتراضية للحقول المطلوبة إذا كانت فارغة
+            const allergiesInput = document.getElementById('Allergies');
+            const medicalHistoryInput = document.getElementById('MedicalHistory');
+
+            form.addEventListener('submit', function(e) {
+                if (!allergiesInput.value.trim()) {
+                    allergiesInput.value = 'None';
+                }
+                if (!medicalHistoryInput.value.trim()) {
+                    medicalHistoryInput.value = 'None';
+                }
+            });
+        });
+    </script>
+}

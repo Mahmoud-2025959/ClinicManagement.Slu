@@ -1,0 +1,466 @@
+﻿@model ClinicManagement.Application.DTOs.AppointmentDto
+
+@{
+    ViewData["Title"] = "Appointment Details";
+    var canEdit = User.IsInRole("Admin") || User.IsInRole("Secretary");
+    var canCancel = User.IsInRole("Admin") || User.IsInRole("Secretary") ||
+                   (User.IsInRole("Doctor") && Model.DoctorName.Contains(User.Identity?.Name ?? "")) ||
+                   (User.IsInRole("Patient") && Model.PatientName.Contains(User.Identity?.Name ?? ""));
+    var canComplete = User.IsInRole("Admin") || User.IsInRole("Doctor");
+    var isPastAppointment = Model.AppointmentDate < DateTime.Today;
+}
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-lg">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <h3 class="card-title mb-0">
+                        <i class="fas fa-calendar-check me-2"></i>Appointment Details
+                    </h3>
+                    <span class="badge @(Model.Status == "Scheduled" ? "bg-primary" :
+                                                                                  Model.Status == "Completed" ? "bg-success" :
+                                                                                  Model.Status == "Cancelled" ? "bg-danger" :
+                                                                                  Model.Status == "NoShow" ? "bg-warning" : "bg-secondary") badge-lg">
+                        <i class="fas @(Model.Status == "Scheduled" ? "fa-clock" :
+                                                                                       Model.Status == "Completed" ? "fa-check" :
+                                                                                       Model.Status == "Cancelled" ? "fa-times" :
+                                                                                       Model.Status == "NoShow" ? "fa-user-slash" : "fa-info-circle") me-1"></i>
+                        @Model.Status
+                    </span>
+                </div>
+                <div class="card-body">
+                    <!-- Appointment Header -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h4 class="text-primary mb-1">
+                                        <i class="fas fa-hashtag me-2"></i>@Model.AppointmentNumber
+                                    </h4>
+                                    <p class="text-muted mb-0">
+                                        <i class="fas fa-calendar-alt me-1"></i>@Model.FormattedDate
+                                    </p>
+                                </div>
+                                <div class="text-end">
+                                    <h4 class="text-success mb-1">
+                                        <i class="fas fa-dollar-sign me-2"></i>@Model.FormattedFee
+                                    </h4>
+                                    <span class="badge @(Model.PaymentStatus == "Paid" ? "bg-success" :
+                                                                                                   Model.PaymentStatus == "Refunded" ? "bg-info" : "bg-warning")">
+                                        <i class="fas @(Model.PaymentStatus == "Paid" ? "fa-check-circle" :
+                                                                                                    Model.PaymentStatus == "Refunded" ? "fa-undo" : "fa-clock") me-1"></i>
+                                        @Model.PaymentStatus
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Appointment Information -->
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-header bg-light">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fas fa-info-circle me-2 text-primary"></i>Appointment Information
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row mb-3">
+                                        <div class="col-6">
+                                            <label class="form-label text-muted small">Date</label>
+                                            <p class="fw-bold">
+                                                <i class="fas fa-calendar me-2"></i>@Model.AppointmentDate.ToString("dddd, MMMM dd, yyyy")
+                                            </p>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label text-muted small">Time</label>
+                                            <p class="fw-bold">
+                                                <i class="fas fa-clock me-2"></i>@Model.StartTime.ToString(@"hh\:mm") - @Model.EndTime.ToString(@"hh\:mm")
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="row mb-3">
+                                        <div class="col-6">
+                                            <label class="form-label text-muted small">Duration</label>
+                                            <p class="fw-bold">
+                                                <i class="fas fa-hourglass-half me-2"></i>@Model.Duration.ToString(@"hh\:mm")
+                                            </p>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label text-muted small">Type</label>
+                                            <p class="fw-bold">
+                                                <i class="fas fa-stethoscope me-2"></i>@Model.AppointmentType
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label text-muted small">Description</label>
+                                        <p class="fw-bold">@(string.IsNullOrEmpty(Model.Description) ? "No description provided" : Model.Description)</p>
+                                    </div>
+
+                                    @if (!string.IsNullOrEmpty(Model.Reason))
+                                    {
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small">Reason for Appointment</label>
+                                            <p class="fw-bold">@Model.Reason</p>
+                                        </div>
+                                    }
+
+                                    @if (!string.IsNullOrEmpty(Model.Notes))
+                                    {
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small">Notes</label>
+                                            <p class="fst-italic bg-light p-2 rounded">@Model.Notes</p>
+                                        </div>
+                                    }
+
+                                    @if (!string.IsNullOrEmpty(Model.CancellationReason))
+                                    {
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small text-danger">Cancellation Reason</label>
+                                            <p class="text-danger bg-light p-2 rounded">
+                                                <i class="fas fa-times-circle me-2"></i>@Model.CancellationReason
+                                            </p>
+                                        </div>
+                                    }
+
+                                    <div class="border-top pt-3">
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <label class="form-label text-muted small">Created On</label>
+                                                <p class="text-muted small">
+                                                    <i class="fas fa-calendar-plus me-2"></i>@Model.CreatedDate.ToString("MMM dd, yyyy HH:mm")
+                                                </p>
+                                            </div>
+                                            @if (Model.LastModifiedDate.HasValue)
+                                            {
+                                                <div class="col-6">
+                                                    <label class="form-label text-muted small">Last Modified</label>
+                                                    <p class="text-muted small">
+                                                        <i class="fas fa-edit me-2"></i>@Model.LastModifiedDate.Value.ToString("MMM dd, yyyy HH:mm")
+                                                    </p>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Patient/Doctor Information -->
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-header bg-light">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fas fa-user me-2 text-primary"></i>
+                                        @(User.IsInRole("Patient") ? "Doctor" : "Patient") Information
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    @if (User.IsInRole("Patient"))
+                                    {
+                                        <!-- Doctor Information -->
+                                        <div class="text-center mb-4">
+                                            <div class="avatar-circle bg-primary text-white mb-3 mx-auto">
+                                                <i class="fas fa-user-md fa-2x"></i>
+                                            </div>
+                                            <h4 class="text-primary mb-1">@Model.DoctorName</h4>
+                                            <p class="text-muted mb-2">@Model.DoctorSpecialization</p>
+                                            @if (!string.IsNullOrEmpty(Model.DoctorSpecialty))
+                                            {
+                                                <div class="d-flex justify-content-center gap-2">
+                                                    <span class="badge bg-info">
+                                                        <i class="fas fa-stethoscope me-1"></i>@Model.DoctorSpecialty
+                                                    </span>
+                                                </div>
+                                            }
+                                        </div>
+
+                                        <div class="border-top pt-3">
+                                            <div class="row">
+                                                @if (!string.IsNullOrEmpty(Model.DoctorContact))
+                                                {
+                                                    <div class="col-12 mb-3">
+                                                        <label class="form-label text-muted small">Contact Information</label>
+                                                        <p class="mb-1">
+                                                            <i class="fas fa-envelope me-2 text-muted"></i>
+                                                            <a href="mailto:@Model.DoctorContact" class="text-decoration-none">@Model.DoctorContact</a>
+                                                        </p>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <!-- Patient Information -->
+                                        <div class="text-center mb-4">
+                                            <div class="avatar-circle bg-success text-white mb-3 mx-auto">
+                                                <i class="fas fa-user fa-2x"></i>
+                                            </div>
+                                            <h4 class="text-success mb-1">@Model.PatientName</h4>
+                                            <p class="text-muted mb-2">Patient</p>
+                                            <div class="d-flex justify-content-center gap-2">
+                                                @if (!string.IsNullOrEmpty(Model.PatientGender))
+                                                {
+                                                    <span class="badge bg-info">
+                                                        <i class="fas fa-user me-1"></i>@Model.PatientGender
+                                                    </span>
+                                                }
+                                                @if (Model.PatientAge > 0)
+                                                {
+                                                    <span class="badge bg-secondary">
+                                                        <i class="fas fa-birthday-cake me-1"></i>@Model.PatientAge years
+                                                    </span>
+                                                }
+                                            </div>
+                                        </div>
+
+                                        <div class="border-top pt-3">
+                                            <div class="row">
+                                                <div class="col-12 mb-3">
+                                                    <label class="form-label text-muted small">Contact Information</label>
+                                                    @if (!string.IsNullOrEmpty(Model.PatientEmail))
+                                                    {
+                                                        <p class="mb-1">
+                                                            <i class="fas fa-envelope me-2 text-muted"></i>
+                                                            <a href="mailto:@Model.PatientEmail" class="text-decoration-none">@Model.PatientEmail</a>
+                                                        </p>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(Model.PatientPhone))
+                                                    {
+                                                        <p class="mb-1">
+                                                            <i class="fas fa-phone me-2 text-muted"></i>
+                                                            <a href="tel:@Model.PatientPhone" class="text-decoration-none">@Model.PatientPhone</a>
+                                                        </p>
+                                                    }
+                                                </div>
+                                                @if (!string.IsNullOrEmpty(Model.PatientAddress))
+                                                {
+                                                    <div class="col-12 mb-3">
+                                                        <label class="form-label text-muted small">Address</label>
+                                                        <p class="mb-0">
+                                                            <i class="fas fa-map-marker-alt me-2 text-muted"></i>
+                                                            @Model.PatientAddress
+                                                        </p>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                                        <!-- Back Button -->
+                                        <a asp-action="MyAppointments" class="btn btn-outline-secondary">
+                                            <i class="fas fa-arrow-left me-1"></i>Back to Appointments
+                                        </a>
+
+                                        <!-- Edit Button (Admin/Secretary only) -->
+                                        @if (canEdit && Model.Status == "Scheduled")
+                                        {
+                                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                                                <i class="fas fa-edit me-1"></i>Edit Appointment
+                                            </a>
+                                        }
+
+                                        <!-- Cancel Button -->
+                                        @if (canCancel && Model.Status == "Scheduled" && !isPastAppointment)
+                                        {
+                                            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-warning"
+                                                        onclick="return confirm('Are you sure you want to cancel this appointment?')">
+                                                    <i class="fas fa-times me-1"></i>Cancel Appointment
+                                                </button>
+                                            </form>
+                                        }
+
+                                        <!-- Complete Button (Admin/Doctor only) -->
+                                        @if (canComplete && Model.Status == "Scheduled" && !Model.IsCompleted)
+                                        {
+                                            <form asp-action="Complete" asp-route-id="@Model.Id" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-success"
+                                                        onclick="return confirm('Mark this appointment as completed?')">
+                                                    <i class="fas fa-check me-1"></i>Mark as Completed
+                                                </button>
+                                            </form>
+                                        }
+
+                                        <!-- Mark as No-Show Button (Admin/Doctor only) -->
+                                        @if (canComplete && Model.Status == "Scheduled" && isPastAppointment)
+                                        {
+                                            <form asp-action="MarkAsNoShow" asp-route-id="@Model.Id" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-warning"
+                                                        onclick="return confirm('Mark this appointment as No-Show?')">
+                                                    <i class="fas fa-user-slash me-1"></i>Mark as No-Show
+                                                </button>
+                                            </form>
+                                        }
+
+                                        <!-- Download Receipt Button -->
+                                        @if (Model.Status == "Completed" && Model.PaymentStatus == "Paid")
+                                        {
+                                            <button class="btn btn-outline-info" onclick="downloadReceipt()">
+                                                <i class="fas fa-download me-1"></i>Download Receipt
+                                            </button>
+                                        }
+
+                                        <!-- Print Button -->
+                                        <button class="btn btn-outline-dark" onclick="window.print()">
+                                            <i class="fas fa-print me-1"></i>Print Details
+                                        </button>
+
+                                        <!-- Add to Calendar Button -->
+                                        <button class="btn btn-outline-primary" onclick="addToCalendar()">
+                                            <i class="fas fa-calendar-plus me-1"></i>Add to Calendar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .avatar-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .badge-lg {
+            font-size: 1rem;
+            padding: 0.5rem 1rem;
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+        }
+
+        .card-header {
+            border-radius: 15px 15px 0 0 !important;
+        }
+
+        .btn {
+            border-radius: 10px;
+            padding: 10px 20px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+            .btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            }
+
+        .shadow-lg {
+            box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+        }
+
+        .text-decoration-none:hover {
+            text-decoration: underline !important;
+        }
+
+        .gap-2 {
+            gap: 0.5rem;
+        }
+
+        @@media print {
+            .btn, .no-print {
+                display: none !important;
+            }
+
+            .card {
+                box-shadow: none !important;
+                border: 1px solid #dee2e6 !important;
+            }
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+                function downloadReceipt() {
+                    // Implement receipt download functionality
+                    alert('Receipt download functionality would be implemented here.');
+                }
+
+                function addToCalendar() {
+                    // Create iCal/Google Calendar event
+                    const startDateTime = new Date('@Model.AppointmentDate.ToString("yyyy-MM-dd")T@(Model.StartTime.ToString(@"hh\:mm\:ss"))');
+                    const endDateTime = new Date('@Model.AppointmentDate.ToString("yyyy-MM-dd")T@(Model.EndTime.ToString(@"hh\:mm\:ss"))');
+
+                    const event = {
+                        title: 'Appointment: @Model.AppointmentNumber',
+                        description: 'Appointment with @(User.IsInRole("Patient") ? Model.DoctorName : Model.PatientName)\nReason: @Model.Reason',
+                        location: 'Medical Clinic',
+                        start: startDateTime,
+                        end: endDateTime
+                    };
+
+                    // Create .ics file
+                    const icsContent = `BEGIN:VCALENDAR
+        VERSION:2.0
+        BEGIN:VEVENT
+        SUMMARY:${event.title}
+        DESCRIPTION:${event.description}
+        LOCATION:${event.location}
+        DTSTART:${formatDateForICS(event.start)}
+        DTEND:${formatDateForICS(event.end)}
+        END:VEVENT
+        END:VCALENDAR`;
+
+                    downloadFile(icsContent, 'appointment.ics', 'text/calendar');
+                }
+
+                function formatDateForICS(date) {
+                    return date.toISOString().replace(/-|:|\.\d+/g, '');
+                }
+
+                function downloadFile(content, fileName, contentType) {
+                    const blob = new Blob([content], { type: contentType });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                }
+
+                // Auto-refresh status if appointment is today
+                @if (Model.AppointmentDate.Date == DateTime.Today.Date && Model.Status == "Scheduled")
+                {
+                        <text>
+                        setTimeout(function() {
+                            location.reload();
+                        }, 300000); // Refresh every 5 minutes
+                        </text>
+                }
+    </script>
+}
