@@ -1,4 +1,5 @@
 using ClinicManagement.Domain.Entities;
+using ClinicManagement.Domain.Enums;
 using ClinicManagement.Domain.IRepository;
 using ClinicManagement.Infrastructure.DbContext;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,6 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace ClinicManagement.Infrastructure.Repository
@@ -21,8 +21,7 @@ namespace ClinicManagement.Infrastructure.Repository
         {
             return await _context.Doctors
                 .Include(d => d.User)
-                .Include(d => d.Specializations)
-                    .ThenInclude(ds => ds.Specialization)
+                .Include(d => d.Specialization)
                 .FirstOrDefaultAsync(d => d.UserId == userId);
         }
 
@@ -30,8 +29,7 @@ namespace ClinicManagement.Infrastructure.Repository
         {
             return await _context.Doctors
                 .Include(d => d.User)
-                .Include(d => d.Specializations)
-                    .ThenInclude(ds => ds.Specialization)
+                .Include(d => d.Specialization)
                 .ToListAsync();
         }
 
@@ -39,11 +37,11 @@ namespace ClinicManagement.Infrastructure.Repository
         {
             return await _context.Doctors
                 .Include(d => d.User)
-                .Include(d => d.Specializations)
-                    .ThenInclude(ds => ds.Specialization)
+                .Include(d => d.Specialization)
                 .Include(d => d.Appointments)
                     .ThenInclude(a => a.Patient)
                     .ThenInclude(p => p.User)
+                .AsSplitQuery()
                 .FirstOrDefaultAsync(d => d.Id == id);
         }
 
@@ -51,18 +49,17 @@ namespace ClinicManagement.Infrastructure.Repository
         {
             return await _context.Doctors
                 .Include(d => d.User)
+                .Include(d => d.Specialization)
                 .Include(d => d.Schedules)
                 .FirstOrDefaultAsync(d => d.Id == id);
         }
 
-        public async Task<IEnumerable<Doctor>> GetDoctorsBySpecialtyAsync(string specialty)
+        public async Task<IEnumerable<Doctor>> GetDoctorsBySpecialtyAsync(string specializationName)
         {
             return await _context.Doctors
                 .Include(d => d.User)
-                .Include(d => d.Specializations)
-                    .ThenInclude(ds => ds.Specialization)
-                .Where(d => d.Specialty.Contains(specialty) ||
-                           d.Specializations.Any(ds => ds.Specialization.Name.Contains(specialty)))
+                .Include(d => d.Specialization)
+                .Where(d => d.Specialization.Name.Contains(specializationName))
                 .ToListAsync();
         }
 
@@ -72,6 +69,7 @@ namespace ClinicManagement.Infrastructure.Repository
 
             return await _context.Doctors
                 .Include(d => d.User)
+                .Include(d => d.Specialization)
                 .Where(d => d.IsAvailable &&
                            d.WorkingDays.Contains(dayOfWeek) &&
                            d.StartTime <= time &&
@@ -79,14 +77,8 @@ namespace ClinicManagement.Infrastructure.Repository
                            !d.Appointments.Any(a =>
                                a.AppointmentDate.Date == date.Date &&
                                a.StartTime == time &&
-                               a.Status != "Cancelled"))
+                               a.Status != AppointmentStatus.Cancelled))
                 .ToListAsync();
         }
-
-        //public async Task<IEnumerable<Doctor>> GetDoctorsBySpecialtyAsync(int experience)
-        //{
-        //    return await _context.Doctors
-        //       .FirstOrDefaultAsync(a => a.YearsOfExperience == experience).ToListAsync();
-        //}
     }
 }

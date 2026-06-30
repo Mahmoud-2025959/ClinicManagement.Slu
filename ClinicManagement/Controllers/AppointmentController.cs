@@ -1,6 +1,7 @@
-﻿using ClinicManagement.Application.Contracts;
+using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
 using ClinicManagement.Domain.Entities;
+using ClinicManagement.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -54,34 +55,15 @@ namespace ClinicManagement.Web.Controllers
         {
             try
             {
-                // For Patients: Check if profile exists
-                if (User.IsInRole("Patient"))
-                {
-                    var patientDto = await _patientService.GetCurrentPatientAsync(User);
-                    if (patientDto == null)
-                    {
-                        TempData["Warning"] = "Please complete your patient profile before booking an appointment.";
-                        return RedirectToAction("Create", "Patient");
-                    }
-                    ViewBag.CurrentPatientId = patientDto.Id;
-                }
-
-                var createAppointmentDto = new CreateAppointmentDto
-                {
-                    AppointmentDate = DateTime.Today.AddDays(1),
-                    StartTime = new TimeSpan(9, 0, 0),
-                    EndTime = new TimeSpan(9, 30, 0),
-                    AppointmentType = "General Checkup"
-                }; 
                 var viewModel = new BookAppointmentViewModel
                 {
                     AppointmentDate = DateTime.Today.AddDays(1),
                     StartTime = new TimeSpan(9, 0, 0),
                     EndTime = new TimeSpan(9, 30, 0),
-                    AppointmentType = "General Checkup"
+                    AppointmentType = AppointmentType.GeneralCheckup
                 };
 
-                // Set DoctorId if provided
+                // For Patients: auto-fill their PatientId
                 if (User.IsInRole("Patient"))
                 {
                     var patientDto = await _patientService.GetCurrentPatientAsync(User);
@@ -90,13 +72,19 @@ namespace ClinicManagement.Web.Controllers
                         TempData["Warning"] = "Please complete your patient profile before booking an appointment.";
                         return RedirectToAction("Create", "Patient");
                     }
-
+                    viewModel.PatientId = patientDto.Id;
                     viewModel.CurrentPatientId = patientDto.Id;
                     viewModel.CurrentPatientName = $"{patientDto.FirstName} {patientDto.LastName}";
-                    viewModel.PatientId = patientDto.Id; // Auto-fill
+                    ViewBag.CurrentPatientId = patientDto.Id;
                 }
 
-                // Set DoctorId if provided
+                // For Admin/Secretary: pre-select PatientId from query-string
+                if (patientId.HasValue && (User.IsInRole("Admin") || User.IsInRole("Secretary")))
+                {
+                    viewModel.PatientId = patientId.Value;
+                }
+
+                // Pre-select doctor from query-string
                 if (doctorId.HasValue)
                 {
                     var doctor = await _doctorService.GetDoctorByIdAsync(doctorId.Value, User);
@@ -107,16 +95,8 @@ namespace ClinicManagement.Web.Controllers
                     }
                 }
 
-
-                // For Admin/Secretary: Set PatientId if provided
-                if (patientId.HasValue && (User.IsInRole("Admin") || User.IsInRole("Secretary")))
-                {
-                    createAppointmentDto.PatientId = patientId.Value;
-                }
-             
-
                 await LoadBookingFormDataAsync();
-                return View(createAppointmentDto);
+                return View(viewModel);
             }
             catch (Exception ex)
             {
@@ -130,7 +110,7 @@ namespace ClinicManagement.Web.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin,Secretary,Patient")]
-        public async Task<IActionResult> Book(CreateAppointmentDto createAppointmentDto)
+        public async Task<IActionResult> Book(BookAppointmentViewModel createAppointmentDto)
         {
             try
             {
@@ -201,7 +181,19 @@ namespace ClinicManagement.Web.Controllers
                 }
 
                 // Create appointment
-                var appointmentDto = await _appointmentService.CreateAppointmentAsync(createAppointmentDto, User);
+                var appointmentCreateDto = new CreateAppointmentDto
+                {
+                    PatientId = createAppointmentDto.PatientId,
+                    DoctorId = createAppointmentDto.DoctorId,
+                    AppointmentDate = createAppointmentDto.AppointmentDate,
+                    StartTime = createAppointmentDto.StartTime,
+                    EndTime = createAppointmentDto.EndTime,
+                    AppointmentType = createAppointmentDto.AppointmentType,
+                    Description = createAppointmentDto.Description,
+                    Reason = createAppointmentDto.Reason,
+                    Notes = createAppointmentDto.Notes
+                };
+                var appointmentDto = await _appointmentService.CreateAppointmentAsync(appointmentCreateDto, User);
 
                 // Get patient and doctor info for success message
                 var patient = await _patientService.GetPatientByIdAsync(createAppointmentDto.PatientId, User);
@@ -238,7 +230,7 @@ namespace ClinicManagement.Web.Controllers
                 ViewBag.Doctors = doctors.Select(d => new SelectListItem
                 {
                     Value = d.Id.ToString(),
-                    Text = $"Dr. {d.FirstName} {d.LastName} - {d.Specialty}"
+                    Text = $"Dr. {d.FirstName} {d.LastName} - {d.SpecializationName}"
                 }).ToList();
 
                 if (User.IsInRole("Admin") || User.IsInRole("Secretary"))
@@ -324,7 +316,7 @@ namespace ClinicManagement.Web.Controllers
             try
             {
                 var appointment = await _appointmentService.GetAppointmentByIdAsync(id, User);
-                var cancelDto = new CancelAppointmentDtoo();
+                var cancelDto = new CancelAppointmentDto();
                 ViewBag.Appointment = appointment;
                 return View(cancelDto);
             }
@@ -340,7 +332,7 @@ namespace ClinicManagement.Web.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
-        public async Task<IActionResult> Cancel(Guid id, CancelAppointmentDtoo cancelDto)
+        public async Task<IActionResult> Cancel(Guid id, CancelAppointmentDto cancelDto)
         {
             try
             {
@@ -359,6 +351,60 @@ namespace ClinicManagement.Web.Controllers
             {
                 _logger.LogError(ex, "Error cancelling appointment");
                 TempData["Error"] = "An error occurred while cancelling appointment.";
+                return RedirectToAction("MyAppointments");
+            }
+        }
+
+        // GET: /Appointment/Reschedule/{id}
+        [HttpGet]
+        [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
+        public async Task<IActionResult> Reschedule(Guid id)
+        {
+            try
+            {
+                var appointment = await _appointmentService.GetAppointmentByIdAsync(id, User);
+                var rescheduleDto = new RescheduleAppointmentDto
+                {
+                    AppointmentId = id,
+                    NewAppointmentDate = appointment.AppointmentDate,
+                    NewStartTime = appointment.StartTime,
+                    NewEndTime = appointment.EndTime
+                };
+
+                ViewBag.OriginalAppointment = appointment;
+                return View(rescheduleDto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading reschedule form");
+                TempData["Error"] = "An error occurred while loading reschedule form.";
+                return RedirectToAction("MyAppointments");
+            }
+        }
+
+        // POST: /Appointment/Reschedule/{id}
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
+        public async Task<IActionResult> Reschedule(Guid id, RescheduleAppointmentDto rescheduleDto)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    var appointment = await _appointmentService.GetAppointmentByIdAsync(id, User);
+                    ViewBag.OriginalAppointment = appointment;
+                    return View(rescheduleDto);
+                }
+
+                await _appointmentService.RescheduleAppointmentAsync(id, rescheduleDto, User);
+                TempData["Success"] = "Appointment rescheduled successfully!";
+                return RedirectToAction("MyAppointments");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error rescheduling appointment");
+                TempData["Error"] = $"An error occurred while rescheduling: {ex.Message}";
                 return RedirectToAction("MyAppointments");
             }
         }
@@ -439,7 +485,7 @@ namespace ClinicManagement.Web.Controllers
                     StartTime = appointment.StartTime,
                     EndTime = appointment.EndTime,
                     Description = appointment.Description,
-                    AppointmentType = appointment.AppointmentType
+                    AppointmentType = Enum.Parse<AppointmentType>(appointment.AppointmentType)
                 };
 
                 return View(updateAppointmentDto);
@@ -513,7 +559,7 @@ namespace ClinicManagement.Web.Controllers
             try
             {
                 var statistics = await _appointmentService.GetAppointmentStatisticsAsync(User);
-                return View(statistics);
+                return View("Dashboard", statistics);
             }
             catch (Exception ex)
             {

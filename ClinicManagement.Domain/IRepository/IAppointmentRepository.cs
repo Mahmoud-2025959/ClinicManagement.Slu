@@ -18,6 +18,7 @@ namespace ClinicManagement.Domain.IRepository
         Task<IEnumerable<Appointment>> GetTodayAppointmentsAsync();
         Task<bool> IsTimeSlotAvailableAsync(Guid doctorId, DateTime date, TimeSpan startTime);
         Task<Appointment> GetAppointmentWithDetailsAsync(Guid id);
+        Task<IEnumerable<Appointment>> GetAllAppointmentsWithDetailsAsync();
         Task<IEnumerable<Appointment>> GetAppointmentsByStatusAsync(string status);
         Task<int> GetAppointmentCountByStatusAsync(string status);
 

@@ -1,4 +1,5 @@
-﻿@model ClinicManagement.Application.DTOs.UpdateAppointmentDto
+﻿@using ClinicManagement.Domain.Enums
+@model ClinicManagement.Application.DTOs.UpdateAppointmentDto
 
 <form asp-action="Edit" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post">
     <input type="hidden" asp-for="DoctorId" />
@@ -29,7 +30,9 @@
 
     <div class="form-group">
         <label asp-for="AppointmentType" class="control-label"></label>
-        <input asp-for="AppointmentType" class="form-control" />
+        <select asp-for="AppointmentType" class="form-control" asp-items="Html.GetEnumSelectList<AppointmentType>()">
+            <option value="">-- Select Type --</option>
+        </select>
         <span asp-validation-for="AppointmentType" class="text-danger"></span>
     </div>
 

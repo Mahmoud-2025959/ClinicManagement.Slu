@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ClinicManagement.Domain.Enums;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -32,7 +33,7 @@ namespace ClinicManagement.Application.DTOs
         public TimeSpan EndTime { get; set; }
 
         [Display(Name = "Appointment Type")]
-        public string AppointmentType { get; set; } = "General Checkup";
+        public AppointmentType AppointmentType { get; set; } = Domain.Enums.AppointmentType.GeneralCheckup;
 
         [Display(Name = "Slot Duration")]
         [Range(15, 120, ErrorMessage = "Slot duration must be between 15 and 120 minutes")]

@@ -1,6 +1,7 @@
 ﻿using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
 using ClinicManagement.Domain.Entities;
+using ClinicManagement.Domain.IRepository;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,22 +12,29 @@ namespace ClinicManagement.Web.Controllers
     {
         private readonly IDoctorService _doctorService;
         private readonly ILogger<DoctorController> _logger;
+        private readonly IGenericRepository<Specialization> _specializationRepo;
 
         public DoctorController(
             IDoctorService doctorService,
-            ILogger<DoctorController> logger)
+            ILogger<DoctorController> logger,
+            IGenericRepository<Specialization> specializationRepo)
         {
             _doctorService = doctorService;
             _logger = logger;
+            _specializationRepo = specializationRepo;
         }
 
-
-
+        private async Task PopulateSpecializationsAsync()
+        {
+            var specializations = await _specializationRepo.GetAllAsync();
+            ViewBag.Specializations = specializations;
+        }
 
         [HttpGet]
         [Authorize(Roles = "Admin")]
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
+            await PopulateSpecializationsAsync();
             return View();
         }
 
@@ -40,6 +48,7 @@ namespace ClinicManagement.Web.Controllers
             {
                 if (!ModelState.IsValid)
                 {
+                    await PopulateSpecializationsAsync();
                     return View(doctorDto);
                 }
 
@@ -52,12 +61,14 @@ namespace ClinicManagement.Web.Controllers
                 }
 
                 TempData["Error"] = "Failed to create doctor.";
+                await PopulateSpecializationsAsync();
                 return View(doctorDto);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating doctor");
                 TempData["Error"] = "An error occurred while creating doctor.";
+                await PopulateSpecializationsAsync();
                 return View(doctorDto);
             }
         }
@@ -70,6 +81,7 @@ namespace ClinicManagement.Web.Controllers
             try
             {
                 var doctorDto = await _doctorService.GetDoctorByIdAsync(id,User);
+                await PopulateSpecializationsAsync();
                 return View(doctorDto);
             }
             catch (KeyNotFoundException ex)
@@ -105,6 +117,7 @@ namespace ClinicManagement.Web.Controllers
                     _logger.LogWarning("ModelState is invalid for doctor update. Errors: {ErrorCount}",
                         ModelState.ErrorCount);
 
+                    await PopulateSpecializationsAsync();
                     return View(doctorDto);
                 }
 
@@ -116,6 +129,7 @@ namespace ClinicManagement.Web.Controllers
                 }
 
                 TempData["Error"] = "Failed to update doctor.";
+                await PopulateSpecializationsAsync();
                 return View(doctorDto);
             }
             catch (KeyNotFoundException ex)
@@ -134,6 +148,7 @@ namespace ClinicManagement.Web.Controllers
             {
                 _logger.LogError(ex, "Error updating doctor: {DoctorId}", id);
                 TempData["Error"] = "An error occurred while updating doctor.";
+                await PopulateSpecializationsAsync();
                 return View(doctorDto);
             }
         }
@@ -171,9 +186,7 @@ namespace ClinicManagement.Web.Controllers
         {
             try
             {
-                var result =  _doctorService.DeleteDoctorAsync(id, User);
-
-                if (result != null)
+                await _doctorService.DeleteDoctorAsync(id, User);
                 {
                     TempData["Success"] = "Doctor deleted successfully!";
                     return RedirectToAction("List");
@@ -191,7 +204,7 @@ namespace ClinicManagement.Web.Controllers
         }
         // GET: /Doctor/Profile
         [HttpGet]
-        [Authorize(Roles = "Doctor")]
+        [Authorize(Roles = "Admin,Doctor")]
         public async Task<IActionResult> Profile()
         {
             try
@@ -270,33 +283,33 @@ namespace ClinicManagement.Web.Controllers
         // GET: /Doctor/Search
         [HttpGet]
         [AllowAnonymous]
-        public async Task<IActionResult> Search(string specialty)
+        public async Task<IActionResult> Search(string specializationName)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(specialty))
+                if (string.IsNullOrWhiteSpace(specializationName))
                 {
-                    _logger.LogWarning("Empty specialty provided for doctor search");
-                    TempData["Error"] = "Please enter a specialty to search.";
+                    _logger.LogWarning("Empty specialization provided for doctor search");
+                    TempData["Error"] = "Please enter a specialization to search.";
                     return RedirectToAction("List", "Doctor");
                 }
 
-                _logger.LogInformation("Searching doctors by specialty: {Specialty}", specialty);
+                _logger.LogInformation("Searching doctors by specialization: {Specialization}", specializationName);
 
-                var doctors = await _doctorService.GetDoctorsBySpecialtyAsync(specialty, User);
-                ViewBag.SearchSpecialty = specialty;
+                var doctors = await _doctorService.GetDoctorsBySpecialtyAsync(specializationName, User);
+                ViewBag.SearchSpecializationName = specializationName;
 
                 return View("List", doctors);
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning(ex, "Invalid specialty for doctor search: {Specialty}", specialty);
+                _logger.LogWarning(ex, "Invalid specialization for doctor search: {Specialization}", specializationName);
                 TempData["Error"] = ex.Message;
                 return RedirectToAction("List", "Doctor");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error searching doctors by specialty: {Specialty}", specialty);
+                _logger.LogError(ex, "Error searching doctors by specialization: {Specialization}", specializationName);
                 TempData["Error"] = "An error occurred while searching doctors.";
                 return RedirectToAction("List", "Doctor");
             }
@@ -304,7 +317,7 @@ namespace ClinicManagement.Web.Controllers
 
         // GET: /Doctor/Available
         [HttpGet]
-        [Authorize(Roles = "Patient")]
+        [Authorize(Roles = "Admin,Patient")]
         public async Task<IActionResult> Available(DateTime? date, string time)
         {
             try

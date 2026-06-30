@@ -29,11 +29,10 @@ namespace ClinicManagement.Domain.Entities
         public string ? InsurancePolicyNumber { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        [Required]
-        public Guid UserId { get; set; }
+        public Guid? UserId { get; set; }
 
         [ForeignKey("UserId")]
-        public ApplicationUser User { get; set; }
+        public ApplicationUser? User { get; set; }
         public ICollection<Appointment> Appointments { get; set; }
         public ICollection<MedicalRecord> MedicalRecords { get; set; }
         public string FullName => $"{FirstName} {LastName}";

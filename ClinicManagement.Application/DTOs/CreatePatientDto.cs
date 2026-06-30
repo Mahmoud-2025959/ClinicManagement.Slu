@@ -32,13 +32,11 @@ namespace ClinicManagement.Application.DTOs
         public string PhoneNumber { get; set; }
 
         [StringLength(200, ErrorMessage = "Address cannot be longer than 200 characters")]
-        public string Address { get; set; }
-        [Required(ErrorMessage = "Phone is required")]
+        public string? Address { get; set; }
         [Phone(ErrorMessage = "Invalid phone number")]
-        public string Phone { get; set; }
-        [Required(ErrorMessage = "Email is required")]
-        [EmailAddress(ErrorMessage = "Invalid email address")]
-        public string Email { get; set; }
+        public string? Phone { get; set; }
+        [EmailAddress(ErrorMessage = "Invalid email format")]
+        public string? Email { get; set; }
 
         public Guid UserId { get; set; }
 
@@ -66,31 +64,3 @@ namespace ClinicManagement.Application.DTOs
 
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// جعل هذه الحقول اختيارية
- // إزالة الـ Required
- // إزالة الـ Required
-
- // إزالة الـ Required
-
- // إزالة الـ Required
-
- // إزالة الـ Required
-
- // إزالة الـ Required
-

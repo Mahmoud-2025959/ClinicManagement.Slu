@@ -14,7 +14,7 @@
                         <i class="fas fa-user-md fa-4x"></i>
                     </div>
                     <h2 class="card-title text-primary mb-1">Dr. @Model.FirstName @Model.LastName</h2>
-                    <p class="text-muted mb-2 lead">@Model.Specialty</p>
+                    <p class="text-muted mb-2 lead">@Model.SpecializationName</p>
                     
                     <div class="badge bg-success mb-3">
                         <i class="fas fa-certificate me-1"></i>@Model.Qualifications
@@ -94,13 +94,13 @@
                         <div class="col-md-6">
                             <div class="detail-item mb-4">
                                 <label class="form-label text-muted small mb-1">Medical License</label>
-                                <p class="fw-bold h5 text-dark">
+                                <p class="fw-bold h5 text-light">
                                     <i class="fas fa-id-card me-2 text-info"></i>@Model.LicenseNumber
                                 </p>
                             </div>
                             <div class="detail-item mb-4">
                                 <label class="form-label text-muted small mb-1">Qualifications</label>
-                                <p class="fw-bold h6 text-dark">
+                                <p class="fw-bold h6 text-light">
                                     <i class="fas fa-graduation-cap me-2 text-warning"></i>@Model.Qualifications
                                 </p>
                             </div>
@@ -109,7 +109,7 @@
                             <div class="detail-item mb-4">
                                 <label class="form-label text-muted small mb-1">Specialization</label>
                                 <p class="fw-bold h5 text-primary">
-                                    <i class="fas fa-stethoscope me-2"></i>@Model.Specialty
+                                    <i class="fas fa-stethoscope me-2"></i>@Model.SpecializationName
                                 </p>
                             </div>
                             <div class="detail-item mb-4">
@@ -140,7 +140,7 @@
                                     </div>
                                     <div>
                                         <label class="form-label text-muted small mb-1">Email Address</label>
-                                        <p class="fw-bold text-dark mb-0">@Model.Email</p>
+                                        <p class="fw-bold text-light mb-0">@Model.Email</p>
                                     </div>
                                 </div>
                             </div>
@@ -151,7 +151,7 @@
                                     </div>
                                     <div>
                                         <label class="form-label text-muted small mb-1">Personal Phone</label>
-                                        <p class="fw-bold text-dark mb-0">@Model.PhoneNumber</p>
+                                        <p class="fw-bold text-light mb-0">@Model.PhoneNumber</p>
                                     </div>
                                 </div>
                             </div>
@@ -164,7 +164,7 @@
                                     </div>
                                     <div>
                                         <label class="form-label text-muted small mb-1">Office Phone</label>
-                                        <p class="fw-bold text-dark mb-0">
+                                        <p class="fw-bold text-light mb-0">
                                             @(string.IsNullOrEmpty(Model.OfficePhone) ? "Not provided" : Model.OfficePhone)
                                         </p>
                                     </div>
@@ -172,12 +172,12 @@
                             </div>
                             <div class="contact-method mb-4">
                                 <div class="d-flex align-items-center">
-                                    <div class="contact-icon bg-warning text-white rounded-circle me-3">
+                                    <div class="contact-icon bg-warning text-dark rounded-circle me-3">
                                         <i class="fas fa-map-marker-alt fa-lg"></i>
                                     </div>
                                     <div>
                                         <label class="form-label text-muted small mb-1">Office Address</label>
-                                        <p class="fw-bold text-dark mb-0">
+                                        <p class="fw-bold text-light mb-0">
                                             @(string.IsNullOrEmpty(Model.OfficeAddress) ? "Not provided" : Model.OfficeAddress)
                                         </p>
                                     </div>
@@ -200,7 +200,7 @@
                         <div class="col-md-6">
                             <div class="schedule-detail mb-4">
                                 <label class="form-label text-muted small mb-1">Working Days</label>
-                                <p class="fw-bold h5 text-dark">
+                                <p class="fw-bold h5 text-light">
                                     <i class="fas fa-calendar-day me-2 text-primary"></i>@Model.WorkingDays
                                 </p>
                             </div>

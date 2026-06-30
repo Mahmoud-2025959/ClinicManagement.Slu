@@ -81,9 +81,12 @@
                                 <span asp-validation-for="OfficePhone" class="text-danger"></span>
                             </div>
                             <div class="col-md-6">
-                                <label asp-for="Specialty" class="form-label">Specialty *</label>
-                                <input asp-for="Specialty" class="form-control" />
-                                <span asp-validation-for="Specialty" class="text-danger"></span>
+                                <label asp-for="SpecializationId" class="form-label">Specialization *</label>
+                                <select asp-for="SpecializationId" class="form-select"
+                                        asp-items="@(new SelectList(ViewBag.Specializations, "Id", "Name"))">
+                                    <option value="">Select Specialization</option>
+                                </select>
+                                <span asp-validation-for="SpecializationId" class="text-danger"></span>
                             </div>
                         </div>
 

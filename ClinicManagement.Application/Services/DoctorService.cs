@@ -51,7 +51,7 @@ namespace ClinicManagement.Application.Services
             return doctors.Select(d => new SelectListItem
             {
                 Value = d.Id.ToString(),
-                Text = $"Dr. {d.FirstName} {d.LastName} - {d.Specialty}",
+                Text = $"Dr. {d.FirstName} {d.LastName} - {d.SpecializationName}",
                 Selected = false
             }).ToList();
         }
@@ -235,7 +235,7 @@ namespace ClinicManagement.Application.Services
         {
             try
             {
-                _logger.LogInformation("Getting all doctors - requested by user with role: {UserRole}", GetCurrentUserRoleAsync(user));
+                _logger.LogInformation("Getting all doctors - requested by user with role: {UserRole}", await GetCurrentUserRoleAsync(user));
 
                 var doctors = await _doctorRepository.GetDoctorsWithUserInfoAsync();
                 var doctorDtos = _mapper.Map<IEnumerable<DoctorDto>>(doctors);
@@ -253,7 +253,7 @@ namespace ClinicManagement.Application.Services
         {
             try
             {
-                // 1. تحقق إذا اليوزر الحالي هو Admin
+                
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
                 if (currentUserRole != "Admin")
                 {
@@ -263,11 +263,11 @@ namespace ClinicManagement.Application.Services
 
                 _logger.LogInformation("Creating doctor profile for email: {Email}", createDoctorDto.Email);
 
-                // 2. تحقق إذا الإيميل موجود بالفعل
-                var existingUser = await _userManager.FindByEmailAsync(createDoctorDto.Email); // ✅ استخدم _userManager
+                
+                var existingUser = await _userManager.FindByEmailAsync(createDoctorDto.Email); 
                 if (existingUser != null)
                 {
-                    // تحقق إذا اليوزر ده عنده doctor profile بالفعل
+                    
                     var existingDoctor = await _doctorRepository.GetByUserIdAsync(existingUser.Id);
                     if (existingDoctor != null)
                     {
@@ -275,11 +275,11 @@ namespace ClinicManagement.Application.Services
                         throw new InvalidOperationException($"Doctor profile already exists for this email");
                     }
 
-                    // لو اليوزر موجود لكن مش دكتور
+                    
                     throw new InvalidOperationException($"User with email {createDoctorDto.Email} already exists");
                 }
 
-                // 3. إنشاء ApplicationUser جديد
+                
                 var newUser = new ApplicationUser
                 {
                     Id = Guid.NewGuid(),
@@ -295,8 +295,8 @@ namespace ClinicManagement.Application.Services
                     IsActive = true
                 };
 
-                // 4. حفظ اليوزر الجديد باستخدام UserManager
-                var createUserResult = await _userManager.CreateAsync(newUser, createDoctorDto.Password); // ✅ استخدم _userManager
+                
+                var createUserResult = await _userManager.CreateAsync(newUser, createDoctorDto.Password); 
                 if (!createUserResult.Succeeded)
                 {
                     var errors = string.Join(", ", createUserResult.Errors.Select(e => e.Description));
@@ -304,26 +304,23 @@ namespace ClinicManagement.Application.Services
                     throw new ApplicationException($"Failed to create user account: {errors}");
                 }
 
-                // 5. إضافة الـ Role للـ User
                 if (!await _roleManager.RoleExistsAsync("Doctor"))
                 {
                     await _roleManager.CreateAsync(new ApplicationRole
                     {
                         Name = "Doctor",
                         Description = "Medical doctor role",
-                        //CreatedAt = DateTime.UtcNow,
                         IsActive = true
                     });
                 }
 
-                await _userManager.AddToRoleAsync(newUser, "Doctor"); // ✅ استخدم _userManager
+                await _userManager.AddToRoleAsync(newUser, "Doctor"); 
                 _logger.LogInformation("User created successfully with ID: {UserId}", newUser.Id);
 
-                // 6. الآن إنشاء Doctor باستخدام الـ UserId الجديد
                 var doctor = new Doctor
                 {
                     Name = createDoctorDto.Name,
-                    Specialty = createDoctorDto.Specialty,
+                    SpecializationId = createDoctorDto.SpecializationId,
                     LicenseNumber = createDoctorDto.LicenseNumber,
                     Qualifications = createDoctorDto.Qualifications,
                     YearsOfExperience = createDoctorDto.YearsOfExperience,
@@ -341,12 +338,9 @@ namespace ClinicManagement.Application.Services
                     IsAvailable = createDoctorDto.IsAvailable,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow,
-
-                    // ✅ هنا هنستخدم الـ UserId الجديد
                     UserId = newUser.Id
                 };
 
-                // 7. حفظ Doctor في قاعدة البيانات
                 await _doctorRepository.AddAsync(doctor);
                 await _doctorRepository.SaveChangesAsync();
 
@@ -366,7 +360,6 @@ namespace ClinicManagement.Application.Services
             }
         }
 
-        // Helper methods
         private string ExtractFirstName(string fullName)
         {
             return fullName.Split(' ')[0];
@@ -382,47 +375,7 @@ namespace ClinicManagement.Application.Services
         {
             return $"DOC-{DateTime.Now:yyyyMMdd}-{Guid.NewGuid().ToString().Substring(0, 8).ToUpper()}";
         }
-        //public async Task<DoctorDto> CreateDoctorAsync(CreateDoctorDto createDoctorDto, ClaimsPrincipal user)
-        //{
-        //    try
-        //    {
-        //        // Only Admin can create doctor profiles
-        //        var currentUserRole = await GetCurrentUserRoleAsync(user);
-        //        if (currentUserRole != "Admin")
-        //        {
-        //            _logger.LogWarning("User with role {UserRole} attempted to create doctor profile", currentUserRole);
-        //            throw new UnauthorizedAccessException("Only administrators can create doctor profiles");
-        //        }
-
-        //        _logger.LogInformation("Creating doctor profile for user ID: {UserId}", createDoctorDto.UserId);
-
-        //        var existingDoctor = await _doctorRepository.GetByUserIdAsync(createDoctorDto.UserId);
-        //        if (existingDoctor != null)
-        //        {
-        //            _logger.LogWarning("Doctor profile already exists for user ID: {UserId}", createDoctorDto.us);
-        //            throw new InvalidOperationException($"Doctor profile already exists for this user");
-        //        }
-
-        //        var doctor = _mapper.Map<Doctor>(createDoctorDto);
-        //        await _doctorRepository.AddAsync(doctor);
-        //        await _doctorRepository.SaveChangesAsync();
-
-        //        _logger.LogInformation("Doctor profile created successfully with ID: {DoctorId} for user ID: {UserId}",
-        //            doctor.Id, createDoctorDto.UserId);
-
-        //        return await GetDoctorByIdAsync(doctor.Id,user);
-        //    }
-        //    catch (Exception ex) when (ex is InvalidOperationException || ex is UnauthorizedAccessException)
-        //    {
-        //        throw;
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        _logger.LogError(ex, "Error occurred while creating doctor profile for user ID: {UserId}", createDoctorDto.UserId);
-        //        throw new ApplicationException("An error occurred while creating doctor profile");
-        //    }
-        //}
-
+        
         public async Task<bool> UpdateDoctorAsync(Guid id, DoctorDto updateDoctorDto, ClaimsPrincipal user)
         {
             try
@@ -436,7 +389,6 @@ namespace ClinicManagement.Application.Services
                     throw new KeyNotFoundException($"Doctor with ID {id} not found");
                 }
 
-                // Check authorization - Doctors can update their own profile, Admin can update any
                 var currentUserId =   await GetCurrentUserIdAsync(user);
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
 
@@ -502,22 +454,22 @@ namespace ClinicManagement.Application.Services
             }
         }
 
-        public async Task<IEnumerable<DoctorDto>> GetDoctorsBySpecialtyAsync(string specialty, ClaimsPrincipal user)
+        public async Task<IEnumerable<DoctorDto>> GetDoctorsBySpecialtyAsync(string specializationName, ClaimsPrincipal user)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(specialty))
+                if (string.IsNullOrWhiteSpace(specializationName))
                 {
-                    _logger.LogWarning("Empty specialty provided for doctor search");
-                    throw new ArgumentException("Specialty cannot be empty");
+                    _logger.LogWarning("Empty specialization provided for doctor search");
+                    throw new ArgumentException("Specialization cannot be empty");
                 }
 
-                _logger.LogInformation("Searching doctors by specialty: {Specialty}", specialty);
+                _logger.LogInformation("Searching doctors by specialization: {Specialization}", specializationName);
 
-                var doctors = await _doctorRepository.GetDoctorsBySpecialtyAsync(specialty.Trim());
+                var doctors = await _doctorRepository.GetDoctorsBySpecialtyAsync(specializationName.Trim());
                 var doctorDtos = _mapper.Map<IEnumerable<DoctorDto>>(doctors);
 
-                _logger.LogInformation("Found {Count} doctors for specialty: {Specialty}", doctorDtos.Count(), specialty);
+                _logger.LogInformation("Found {Count} doctors for specialization: {Specialization}", doctorDtos.Count(), specializationName);
                 return doctorDtos;
             }
             catch (Exception ex) when (ex is ArgumentException)
@@ -526,8 +478,8 @@ namespace ClinicManagement.Application.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error occurred while searching doctors by specialty: {Specialty}", specialty);
-                throw new ApplicationException("An error occurred while searching doctors by specialty");
+                _logger.LogError(ex, "Error occurred while searching doctors by specialization: {Specialization}", specializationName);
+                throw new ApplicationException("An error occurred while searching doctors by specialization");
             }
         }
 
@@ -567,7 +519,6 @@ namespace ClinicManagement.Application.Services
         {
             try
             {
-                // Only Admin can view total count
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
                 if (currentUserRole != "Admin")
                 {
@@ -590,10 +541,6 @@ namespace ClinicManagement.Application.Services
             }
         }
 
-        //public async Task<IEnumerable<DoctorDto>> getDoctorsByyearsofex(int Experience,ClaimsPrincipal user)
-        //{
-        //    var userid = await GetCurrentUserIdAsync(user);
-
-        //}
+        
     }
 }

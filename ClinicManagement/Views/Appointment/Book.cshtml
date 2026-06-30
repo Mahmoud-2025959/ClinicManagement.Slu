@@ -1,5 +1,6 @@
-﻿@model ClinicManagement.Application.DTOs.CreateAppointmentDto
+@model ClinicManagement.Application.DTOs.BookAppointmentViewModel
 @using Microsoft.AspNetCore.Mvc.Rendering
+@using ClinicManagement.Domain.Enums
 
 @{
     ViewData["Title"] = "Book Appointment";
@@ -66,8 +67,7 @@
                     <form asp-action="Book" method="post" id="appointmentForm">
                         @Html.AntiForgeryToken()
 
-                        <!-- Hidden Fields -->
-                        <input type="hidden" asp-for="PatientId" />
+                        @* PatientId is submitted via the select or hidden field below *@
 
                         <!-- Patient Selection Section -->
                         @if (patientsList.Any())
@@ -264,14 +264,8 @@
                                     <label asp-for="AppointmentType" class="form-label fw-bold">
                                         <i class="fas fa-stethoscope me-1"></i>Appointment Type
                                     </label>
-                                    <select asp-for="AppointmentType" class="form-select">
+                                    <select asp-for="AppointmentType" class="form-select" asp-items="Html.GetEnumSelectList<AppointmentType>()">
                                         <option value="">-- Select Type --</option>
-                                        <option value="General Checkup" selected>General Checkup</option>
-                                        <option value="Follow-up">Follow-up</option>
-                                        <option value="Consultation">Consultation</option>
-                                        <option value="Emergency">Emergency</option>
-                                        <option value="Routine">Routine</option>
-                                        <option value="Specialist">Specialist</option>
                                     </select>
                                     <small class="form-text text-muted">
                                         <i class="fas fa-info-circle me-1"></i>Select the type of appointment

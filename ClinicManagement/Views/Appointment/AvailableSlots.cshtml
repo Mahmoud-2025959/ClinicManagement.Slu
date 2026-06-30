@@ -1,0 +1,127 @@
+@model List<ClinicManagement.Application.DTOs.AppointmentSlotDto>
+@{
+    ViewData["Title"] = "Available Time Slots";
+    var doctorName = ViewBag.DoctorName as string;
+    var selectedDate = ViewBag.SelectedDate is DateTime dt ? dt.ToString("MMM dd, yyyy") : ViewBag.SelectedDate?.ToString();
+    var doctorId = ViewBag.DoctorId;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="page-header bg-gradient-success text-white rounded-3 p-4">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-6 fw-bold mb-2">
+                            <i class="fas fa-clock me-3"></i>
+                            Available Time Slots
+                        </h1>
+                        <p class="lead mb-0">
+                            @if (!string.IsNullOrEmpty(doctorName))
+                            {
+                                <span>@doctorName — @selectedDate</span>
+                            }
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <a asp-action="Book" class="btn btn-light">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Booking
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-calendar-day me-2 text-success"></i>
+                        Slots for @selectedDate
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model != null && Model.Any())
+                    {
+                        <div class="row">
+                            @foreach (var slot in Model)
+                            {
+                                <div class="col-md-3 col-sm-4 col-6 mb-3">
+                                    <div class="slot-card @(slot.IsAvailable ? "slot-available" : "slot-unavailable")">
+                                        <div class="card h-100 @(slot.IsAvailable ? "border-success" : "border-secondary")">
+                                            <div class="card-body text-center py-3">
+                                                <h5 class="mb-1">@slot.StartTime</h5>
+                                                <small class="text-muted">@slot.EndTime</small>
+                                                <div class="mt-2">
+                                                    @if (slot.IsAvailable)
+                                                    {
+                                                        <span class="badge bg-success">Available</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-secondary">Booked</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                            @if (slot.IsAvailable)
+                                            {
+                                                <div class="card-footer p-2 text-center">
+                                                    <button type="button" class="btn btn-sm btn-success select-slot"
+                                                            data-start="@slot.StartTime" data-end="@slot.EndTime">
+                                                        <i class="fas fa-check me-1"></i>Select
+                                                    </button>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+                            <h4>No Available Slots</h4>
+                            <p class="text-muted">There are no available time slots for this date. Please try another date.</p>
+                            <a asp-action="Book" class="btn btn-primary">
+                                <i class="fas fa-arrow-left me-2"></i>Back to Booking
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.select-slot').forEach(btn => {
+            btn.addEventListener('click', function() {
+                var start = this.getAttribute('data-start');
+                var end = this.getAttribute('data-end');
+                // If opened in a popup/window, send data back to opener
+                if (window.opener) {
+                    window.opener.document.getElementById('startTime').value = start;
+                    window.opener.document.getElementById('endTime').value = end;
+                    window.close();
+                }
+            });
+        });
+    </script>
+}
+
+<style>
+    .slot-card {
+        transition: transform 0.2s;
+    }
+    .slot-card:hover {
+        transform: translateY(-2px);
+    }
+    .page-header {
+        background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+    }
+</style>

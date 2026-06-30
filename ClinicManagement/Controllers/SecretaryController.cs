@@ -1,5 +1,6 @@
 using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
+using ClinicManagement.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -168,7 +169,7 @@ namespace ClinicManagement.Web.Controllers
                     AppointmentDate = model.AppointmentDate,
                     StartTime = startTime,
                     EndTime = endTime,
-                    AppointmentType = model.AppointmentType ?? "General Checkup",
+                    AppointmentType = model.AppointmentType ?? AppointmentType.GeneralCheckup,
                     Description = model.Description,
                     Reason = model.Reason
                 };
@@ -281,7 +282,7 @@ namespace ClinicManagement.Web.Controllers
             ViewBag.Doctors = new SelectList(doctors.Select(d => new
             {
                 Id = d.Id,
-                Name = $"Dr. {d.FirstName} {d.LastName} - {d.Specialty}"
+                Name = $"Dr. {d.FirstName} {d.LastName} - {d.SpecializationName}"
             }), "Id", "Name");
 
             var patients = await _patientService.GetPatientsAsSelectListAsync(User);
@@ -336,7 +337,7 @@ namespace ClinicManagement.Web.Controllers
         [Display(Name = "Visit Reason")]
         public string Reason { get; set; } = string.Empty;
 
-        public string? AppointmentType { get; set; } = "General Checkup";
+        public Domain.Enums.AppointmentType? AppointmentType { get; set; } = Domain.Enums.AppointmentType.GeneralCheckup;
         public string? Description { get; set; }
     }
 }

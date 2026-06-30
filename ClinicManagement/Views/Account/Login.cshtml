@@ -1,34 +1,131 @@
-﻿@model ClinicManagement.Application.DTOs.LoginDto
-
+@model ClinicManagement.Application.DTOs.LoginDto
 @{
-    ViewData["Title"] = "Login";
+    ViewData["Title"] = "Sign In";
+    Layout = null;
 }
-@if (TempData["Msg"] != null)
-{
-    <div class="alert alert-success">@TempData["Msg"]</div>
-}
-<h2>Login</h2>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In — MediCare</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="auth-bg-shapes">
+    <div class="auth-shape auth-shape-1"></div>
+    <div class="auth-shape auth-shape-2"></div>
+    <div class="auth-shape auth-shape-3"></div>
+</div>
 
-<form asp-action="Login" method="post">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="auth-page">
+    <div class="auth-card">
+        <!-- Logo -->
+        <div class="auth-logo">
+            <div class="auth-logo-icon">
+                <i class="fas fa-heartbeat"></i>
+            </div>
+        </div>
 
-    <div class="form-group">
-        <label asp-for="Email"></label>
-        <input asp-for="Email" class="form-control" />
-        <span asp-validation-for="Email" class="text-danger"></span>
+        <h1 class="auth-title text-center">Welcome back</h1>
+        <p class="auth-subtitle text-center">Sign in to your MediCare account</p>
+
+        @if (TempData["Msg"] != null)
+        {
+            <div class="alert alert-success mb-4">
+                <i class="fas fa-check-circle me-2"></i>@TempData["Msg"]
+            </div>
+        }
+
+        <form asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4" style="display:@(ViewData.ModelState.IsValid ? "none" : "block")"></div>
+
+            <!-- Email -->
+            <div class="form-group">
+                <label asp-for="Email" class="form-label">
+                    <i class="fas fa-envelope me-1" style="color:var(--primary);font-size:0.75rem;"></i> Email Address
+                </label>
+                <div style="position:relative;">
+                    <input asp-for="Email" class="form-control" placeholder="doctor@clinic.com"
+                           style="padding-left: 38px;" autocomplete="email" />
+                    <i class="fas fa-envelope" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:0.8rem;pointer-events:none;"></i>
+                </div>
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <!-- Password -->
+            <div class="form-group" style="margin-top:16px;">
+                <label asp-for="Password" class="form-label">
+                    <i class="fas fa-lock me-1" style="color:var(--primary);font-size:0.75rem;"></i> Password
+                </label>
+                <div style="position:relative;">
+                    <input asp-for="Password" type="password" class="form-control" placeholder="••••••••"
+                           style="padding-left:38px; padding-right:40px;" id="passwordInput" autocomplete="current-password" />
+                    <i class="fas fa-lock" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:0.8rem;pointer-events:none;"></i>
+                    <button type="button" onclick="togglePwd()" tabindex="-1"
+                            style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;padding:0;">
+                        <i class="fas fa-eye" id="eyeIcon" style="font-size:0.85rem;"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <!-- Remember -->
+            <div style="display:flex; align-items:center; justify-content:space-between; margin: 16px 0 20px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.82rem; color:var(--text-secondary);">
+                    <input type="checkbox" style="accent-color:var(--primary);"> Remember me
+                </label>
+                <a href="#" style="font-size:0.82rem; color:var(--primary); text-decoration:none;">Forgot password?</a>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 btn-lg">
+                <i class="fas fa-sign-in-alt"></i> Sign In
+            </button>
+        </form>
+
+        <div style="text-align:center; margin-top:24px; font-size:0.85rem; color:var(--text-muted);">
+            Don't have an account?
+            <a asp-controller="Account" asp-action="Register"
+               style="color:var(--primary); font-weight:600; text-decoration:none; margin-left:4px;">
+                Create account
+            </a>
+        </div>
+
+        <!-- Demo credentials hint -->
+        <div style="margin-top:24px; padding:14px; background:rgba(14,165,233,0.06); border:1px solid rgba(14,165,233,0.15); border-radius:8px;">
+            <div style="font-size:0.72rem; font-weight:700; color:var(--primary); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.05em;">
+                <i class="fas fa-info-circle me-1"></i> Demo Credentials
+            </div>
+            <div style="font-size:0.78rem; color:var(--text-secondary); line-height:2;">
+                <div><strong style="color:var(--text-primary);">Secretary:</strong> secretary@clinic.com</div>
+                <div><strong style="color:var(--text-primary);">Admin:</strong> Your registered account</div>
+            </div>
+        </div>
     </div>
+</div>
 
-    <div class="form-group">
-        <label asp-for="Password"></label>
-        <input asp-for="Password" type="password" class="form-control" />
-        <span asp-validation-for="Password" class="text-danger"></span>
-    </div>
-
-    <button type="submit" class="btn btn-primary">Login</button>
-</form>
-
-@section Scripts {
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function togglePwd() {
+        const input = document.getElementById('passwordInput');
+        const icon  = document.getElementById('eyeIcon');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.className = 'fas fa-eye-slash';
+        } else {
+            input.type = 'password';
+            icon.className = 'fas fa-eye';
+        }
     }
-}
+</script>
+<script>
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+</script>
+</body>
+</html>

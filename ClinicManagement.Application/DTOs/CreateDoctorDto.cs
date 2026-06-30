@@ -8,8 +8,8 @@ namespace ClinicManagement.Application.DTOs
         [StringLength(100, ErrorMessage = "Name cannot exceed 100 characters")]
         public string Name { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Specialty is required")]
-        public string Specialty { get; set; }
+        [Required(ErrorMessage = "Specialization is required")]
+        public Guid SpecializationId { get; set; }
 
         [Required(ErrorMessage = "License number is required")]
         [StringLength(50, ErrorMessage = "License number cannot exceed 50 characters")]

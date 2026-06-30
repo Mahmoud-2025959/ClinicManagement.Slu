@@ -1,125 +1,193 @@
-﻿@model ClinicManagement.Application.DTOs.AuthDtos.RegisterRequest
-
+@model ClinicManagement.Application.DTOs.AuthDtos.RegisterRequest
 @{
-    ViewData["Title"] = "Register";
+    ViewData["Title"] = "Create Account";
+    Layout = null;
 }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create Account — MediCare</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="auth-bg-shapes">
+    <div class="auth-shape auth-shape-1"></div>
+    <div class="auth-shape auth-shape-2"></div>
+    <div class="auth-shape auth-shape-3"></div>
+</div>
 
-@if (TempData["Msg"] != null)
-{
-    <div class="alert alert-success">@TempData["Msg"]</div>
-}
+<div class="auth-page" style="align-items: flex-start; padding-top: 40px;">
+    <div class="auth-card" style="max-width: 560px;">
 
-<h2>Create New Account</h2>
+        <!-- Logo -->
+        <div class="auth-logo">
+            <div class="auth-logo-icon">
+                <i class="fas fa-heartbeat"></i>
+            </div>
+        </div>
 
-<form asp-action="Register" method="post">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <h1 class="auth-title text-center">Create your account</h1>
+        <p class="auth-subtitle text-center">Join the MediCare healthcare platform</p>
 
-    <!-- First Name -->
-    <div class="form-group mt-2">
-        <label asp-for="FirstName"></label>
-        <input asp-for="FirstName" class="form-control" />
-        <span asp-validation-for="FirstName" class="text-danger"></span>
+        @if (TempData["Msg"] != null)
+        {
+            <div class="alert alert-success mb-4">
+                <i class="fas fa-check-circle me-2"></i>@TempData["Msg"]
+            </div>
+        }
+
+        <form asp-action="Register" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4"></div>
+
+            <!-- Name row -->
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <label asp-for="FirstName" class="form-label">First Name</label>
+                    <input asp-for="FirstName" class="form-control" placeholder="John" />
+                    <span asp-validation-for="FirstName" class="text-danger"></span>
+                </div>
+                <div class="col-6">
+                    <label asp-for="LastName" class="form-label">Last Name</label>
+                    <input asp-for="LastName" class="form-control" placeholder="Doe" />
+                    <span asp-validation-for="LastName" class="text-danger"></span>
+                </div>
+            </div>
+
+            <!-- Email -->
+            <div class="form-group mb-3">
+                <label asp-for="Email" class="form-label">Email Address</label>
+                <input asp-for="Email" class="form-control" placeholder="john@clinic.com" autocomplete="email" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <!-- Phone + DOB row -->
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <label asp-for="PhoneNumber" class="form-label">Phone Number</label>
+                    <input asp-for="PhoneNumber" class="form-control" placeholder="+20 xxx xxx xxxx" />
+                    <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                </div>
+                <div class="col-6">
+                    <label asp-for="DateOfBirth" class="form-label">Date of Birth</label>
+                    <input asp-for="DateOfBirth" type="date" class="form-control" />
+                    <span asp-validation-for="DateOfBirth" class="text-danger"></span>
+                </div>
+            </div>
+
+            <!-- Gender + National ID row -->
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <label asp-for="Gender" class="form-label">Gender</label>
+                    <select asp-for="Gender" class="form-select">
+                        <option value="">— Select —</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                    </select>
+                    <span asp-validation-for="Gender" class="text-danger"></span>
+                </div>
+                <div class="col-6">
+                    <label asp-for="NationalId" class="form-label">National ID</label>
+                    <input asp-for="NationalId" class="form-control" placeholder="ID number" />
+                    <span asp-validation-for="NationalId" class="text-danger"></span>
+                </div>
+            </div>
+
+            <!-- Address + City row -->
+            <div class="row g-3 mb-3">
+                <div class="col-8">
+                    <label asp-for="Address" class="form-label">Address</label>
+                    <input asp-for="Address" class="form-control" placeholder="Street address" />
+                    <span asp-validation-for="Address" class="text-danger"></span>
+                </div>
+                <div class="col-4">
+                    <label asp-for="City" class="form-label">City</label>
+                    <input asp-for="City" class="form-control" placeholder="Cairo" />
+                    <span asp-validation-for="City" class="text-danger"></span>
+                </div>
+            </div>
+
+            <!-- Country -->
+            <div class="form-group mb-3">
+                <label asp-for="Country" class="form-label">Country</label>
+                <input asp-for="Country" class="form-control" placeholder="Egypt" />
+                <span asp-validation-for="Country" class="text-danger"></span>
+            </div>
+
+            <!-- Role -->
+            <div class="form-group mb-3">
+                <label asp-for="Role" class="form-label">
+                    <i class="fas fa-user-tag me-1" style="color:var(--primary);font-size:0.75rem;"></i> Role
+                </label>
+                <select asp-for="Role" class="form-select" required>
+                    <option value="">— Select Role —</option>
+                    <option value="Admin">Administrator</option>
+                    <option value="Secretary">Secretary</option>
+                    <option value="Doctor">Doctor</option>
+                    <option value="Patient">Patient</option>
+                </select>
+                <span asp-validation-for="Role" class="text-danger"></span>
+            </div>
+
+            <!-- Password row -->
+            <div class="row g-3 mb-4">
+                <div class="col-6">
+                    <label asp-for="Password" class="form-label">Password</label>
+                    <div style="position:relative;">
+                        <input asp-for="Password" type="password" class="form-control" placeholder="••••••••"
+                               id="pwd1" style="padding-right:40px;" />
+                        <button type="button" onclick="toggleField('pwd1','eye1')" tabindex="-1"
+                                style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;">
+                            <i class="fas fa-eye" id="eye1" style="font-size:0.85rem;"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+                <div class="col-6">
+                    <label asp-for="ConfirmPassword" class="form-label">Confirm Password</label>
+                    <div style="position:relative;">
+                        <input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="••••••••"
+                               id="pwd2" style="padding-right:40px;" />
+                        <button type="button" onclick="toggleField('pwd2','eye2')" tabindex="-1"
+                                style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;">
+                            <i class="fas fa-eye" id="eye2" style="font-size:0.85rem;"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 btn-lg">
+                <i class="fas fa-user-plus"></i> Create Account
+            </button>
+        </form>
+
+        <div style="text-align:center; margin-top:20px; font-size:0.85rem; color:var(--text-muted);">
+            Already have an account?
+            <a asp-controller="Account" asp-action="Login"
+               style="color:var(--primary); font-weight:600; text-decoration:none; margin-left:4px;">
+                Sign in
+            </a>
+        </div>
     </div>
+</div>
 
-    <!-- Last Name -->
-    <div class="form-group mt-2">
-        <label asp-for="LastName"></label>
-        <input asp-for="LastName" class="form-control" />
-        <span asp-validation-for="LastName" class="text-danger"></span>
-    </div>
-
-    <!-- Email -->
-    <div class="form-group mt-2">
-        <label asp-for="Email"></label>
-        <input asp-for="Email" class="form-control" />
-        <span asp-validation-for="Email" class="text-danger"></span>
-    </div>
-
-    <!-- Phone Number -->
-    <div class="form-group mt-2">
-        <label asp-for="PhoneNumber"></label>
-        <input asp-for="PhoneNumber" class="form-control" />
-        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
-    </div>
-
-    <!-- Date of Birth -->
-    <div class="form-group mt-2">
-        <label asp-for="DateOfBirth"></label>
-        <input asp-for="DateOfBirth" type="date" class="form-control" />
-        <span asp-validation-for="DateOfBirth" class="text-danger"></span>
-    </div>
-
-    <!-- Gender -->
-    <div class="form-group mt-2">
-        <label asp-for="Gender"></label>
-        <select asp-for="Gender" class="form-control">
-            <option value="">-- Select --</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-        </select>
-        <span asp-validation-for="Gender" class="text-danger"></span>
-    </div>
-
-    <!-- National ID -->
-    <div class="form-group mt-2">
-        <label asp-for="NationalId"></label>
-        <input asp-for="NationalId" class="form-control" />
-        <span asp-validation-for="NationalId" class="text-danger"></span>
-    </div>
-
-    <!-- Address -->
-    <div class="form-group mt-2">
-        <label asp-for="Address"></label>
-        <input asp-for="Address" class="form-control" />
-        <span asp-validation-for="Address" class="text-danger"></span>
-    </div>
-
-    <!-- City -->
-    <div class="form-group mt-2">
-        <label asp-for="City"></label>
-        <input asp-for="City" class="form-control" />
-        <span asp-validation-for="City" class="text-danger"></span>
-    </div>
-
-    <!-- Country -->
-    <div class="form-group mt-2">
-        <label asp-for="Country"></label>
-        <input asp-for="Country" class="form-control" />
-        <span asp-validation-for="Country" class="text-danger"></span>
-    </div>
-
-    <!-- Role -->
-    <div class="form-group mt-2">
-        <label asp-for="Role" class="form-label">Role *</label>
-        <select asp-for="Role" class="form-control" required>
-            <option value="">-- Select Role --</option>
-            <option value="Admin">Admin</option>
-            <option value="Secretary">Secretary</option>
-            <option value="Doctor">Doctor</option>
-            <option value="Patient">Patient</option>
-        </select>
-        <span asp-validation-for="Role" class="text-danger"></span>
-    </div>
-
-    <!-- Password -->
-    <div class="form-group mt-2">
-        <label asp-for="Password"></label>
-        <input asp-for="Password" type="password" class="form-control" />
-        <span asp-validation-for="Password" class="text-danger"></span>
-    </div>
-
-    <!-- Confirm Password -->
-    <div class="form-group mt-2">
-        <label asp-for="ConfirmPassword"></label>
-        <input asp-for="ConfirmPassword" type="password" class="form-control" />
-        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
-    </div>
-
-    <button type="submit" class="btn btn-primary mt-3">Register</button>
-</form>
-
-@section Scripts {
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function toggleField(id, iconId) {
+        const el = document.getElementById(id);
+        const ic = document.getElementById(iconId);
+        el.type = el.type === 'password' ? 'text' : 'password';
+        ic.className = el.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
     }
-}
+</script>
+<script>@{await Html.RenderPartialAsync("_ValidationScriptsPartial");}</script>
+</body>
+</html>

@@ -16,14 +16,17 @@ namespace ClinicManagement.Controllers
         private readonly ILogger<PatientController> _logger;
         private readonly IDoctorService _doctorService;
         private readonly IAppointmentService _appointmentService;
+        private readonly IMedicalRecordService _medicalRecordService;
 
         public PatientController(IPatientService patientService, ILogger<PatientController> logger,
-            IDoctorService doctorService, IAppointmentService appointmentService)
+            IDoctorService doctorService, IAppointmentService appointmentService,
+            IMedicalRecordService medicalRecordService)
         {
             _patientService = patientService;
             _logger = logger;
             _doctorService = doctorService;
             _appointmentService = appointmentService;
+            _medicalRecordService = medicalRecordService;
         }
 
         // GET: /Patient/Profile
@@ -38,8 +41,15 @@ namespace ClinicManagement.Controllers
                 if (patientDto == null)
                 {
                     TempData["Warning"] = "Please create your patient profile first.";
-                    return RedirectToAction("CreateProfile");
+                    return RedirectToAction("Create");
                 }
+
+                var appointments = await _appointmentService.GetCurrentUserAppointmentsAsync(User);
+                var allAppointments = appointments?.ToList() ?? new List<AppointmentDto>();
+                ViewBag.TotalAppointments = allAppointments.Count;
+                ViewBag.UpcomingAppointments = allAppointments.Count(a => !a.IsCancelled && !a.IsCompleted);
+                ViewBag.CompletedAppointments = allAppointments.Count(a => a.IsCompleted);
+                ViewBag.MedicalRecordsCount = await _medicalRecordService.GetRecordsCountAsync(User);
 
                 return View(patientDto);
             }
@@ -66,12 +76,19 @@ namespace ClinicManagement.Controllers
             try
             {
                 if (!ModelState.IsValid)
+                {
+                    var errors = string.Join(" | ", ModelState.Values
+                        .SelectMany(v => v.Errors)
+                        .Select(e => e.ErrorMessage));
+                    _logger.LogWarning("Create patient validation failed: {Errors}", errors);
+                    TempData["Error"] = $"Validation errors: {errors}";
                     return View(createPatientDto);
+                }
 
                 var patientDto = await _patientService.CreatePatientAsync(createPatientDto, User);
 
                 TempData["Success"] = "Patient profile created successfully!";
-                return RedirectToAction("Profile");
+                return RedirectToAction("List");
             }
             catch (Exception ex)
             {
@@ -88,6 +105,12 @@ namespace ClinicManagement.Controllers
             try
             {
                 var patientDto = await _patientService.GetCurrentPatientAsync(User);
+                if (patientDto == null)
+                {
+                    TempData["Warning"] = "Please create your patient profile first.";
+                    return RedirectToAction("Create");
+                }
+
                 var updatePatientDto = new UpdatePatientDto
                 {
                     BloodType = patientDto.BloodType,
@@ -183,6 +206,8 @@ namespace ClinicManagement.Controllers
             try
             {
                 var patientDto = await _patientService.GetPatientByIdAsync(id, User);
+                var medicalRecords = await _medicalRecordService.GetRecordsByPatientAsync(id, User);
+                ViewBag.MedicalRecords = medicalRecords;
                 return View(patientDto);
             }
             catch (KeyNotFoundException ex)
@@ -213,8 +238,8 @@ namespace ClinicManagement.Controllers
             {
                 if (!ModelState.IsValid)
                 {
-                    await LoadViewDataAsync();
-                    return View(createAppointmentDto);
+                    TempData["Warning"] = "Please correct the errors in the booking form.";
+                    return RedirectToAction("Book", "Appointment");
                 }
 
                 // معالجة مختلفة حسب نوع المستخدم
@@ -243,12 +268,11 @@ namespace ClinicManagement.Controllers
             {
                 _logger.LogError(ex, "Error booking appointment");
                 TempData["Error"] = $"An error occurred while booking appointment: {ex.Message}";
-                await LoadViewDataAsync();
-                return View(createAppointmentDto);
+                return RedirectToAction("Book", "Appointment");
             }
         }// GET: /Patient/CreateProfile
         [HttpGet]
-        [Authorize(Roles = "Patient")]
+        [Authorize(Roles = "Admin,Patient")]
         public async Task<IActionResult> CreateProfile()
         {
             try
@@ -282,7 +306,7 @@ namespace ClinicManagement.Controllers
         // POST: /Patient/CreateProfile
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "admin")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CreateProfile(CreatePatientDto createPatientDto)
         {
             try
@@ -329,6 +353,38 @@ namespace ClinicManagement.Controllers
             {
                 throw new ArgumentException("Please select a patient for the appointment.");
             }
+        }
+
+        // POST: /Patient/Delete
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            try
+            {
+                await _patientService.DeletePatientAsync(id, User);
+                TempData["Success"] = "Patient deleted successfully!";
+            }
+            catch (KeyNotFoundException)
+            {
+                TempData["Error"] = "Patient not found.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                TempData["Error"] = "You are not authorized to delete patients.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting patient {PatientId}", id);
+                TempData["Error"] = "An error occurred while deleting the patient.";
+            }
+
+            return RedirectToAction("List");
         }
 
         private async Task HandlePatientBookingAsync(CreateAppointmentDto createAppointmentDto)

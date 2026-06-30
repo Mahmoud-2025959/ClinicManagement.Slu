@@ -1,7 +1,9 @@
 using ClinicManagement.Domain.Entities;
+using ClinicManagement.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace ClinicManagement.Infrastructure.DbContext
 {
@@ -14,7 +16,7 @@ namespace ClinicManagement.Infrastructure.DbContext
         public DbSet<Appointment> Appointments { get; set; }
         public DbSet<MedicalRecord> MedicalRecords { get; set; }
         public DbSet<Specialization> Specializations { get; set; }
-        public DbSet<DoctorSpecialization> DoctorSpecializations { get; set; }
+        // REMOVED: DoctorSpecialization — now Doctor has direct SpecializationId FK
         public DbSet<DoctorSchedule> DoctorSchedules { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
 
@@ -57,7 +59,7 @@ namespace ClinicManagement.Infrastructure.DbContext
                 .HasOne(p => p.User)
                 .WithMany()
                 .HasForeignKey(p => p.UserId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.SetNull);
 
             // -----------------------------
             // Doctor ←→ ApplicationUser
@@ -66,6 +68,15 @@ namespace ClinicManagement.Infrastructure.DbContext
                 .HasOne(d => d.User)
                 .WithMany()
                 .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // -----------------------------
+            // Doctor ←→ Specialization (FK)
+            // -----------------------------
+            modelBuilder.Entity<Doctor>()
+                .HasOne(d => d.Specialization)
+                .WithMany(s => s.Doctors)
+                .HasForeignKey(d => d.SpecializationId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // -----------------------------
@@ -89,6 +100,21 @@ namespace ClinicManagement.Infrastructure.DbContext
                 .WithMany(d => d.Appointments)
                 .HasForeignKey(a => a.DoctorId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Store enums as string in DB
+            modelBuilder.Entity<Appointment>()
+                .Property(a => a.Status)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            var appointmentTypeConverter = new ValueConverter<AppointmentType, string>(
+                v => v.ToString(),
+                v => ConvertToAppointmentType(v));
+
+            modelBuilder.Entity<Appointment>()
+                .Property(a => a.AppointmentType)
+                .HasConversion(appointmentTypeConverter)
+                .HasMaxLength(50);
 
             // Indexes
             modelBuilder.Entity<Appointment>()
@@ -134,23 +160,9 @@ namespace ClinicManagement.Infrastructure.DbContext
                 .Property(p => p.Weight)
                 .HasPrecision(5, 2);
 
-            // -----------------------------
-            // DoctorSpecialization Many-to-Many
-            // -----------------------------
-            modelBuilder.Entity<DoctorSpecialization>()
-                .HasKey(ds => new { ds.DoctorId, ds.SpecializationId });
+            // REMOVED: DoctorSpecialization many-to-many configuration
+            // — now uses direct Doctor.SpecializationId FK
 
-            modelBuilder.Entity<DoctorSpecialization>()
-                .HasOne(ds => ds.Doctor)
-                .WithMany(d => d.Specializations)
-                .HasForeignKey(ds => ds.DoctorId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            modelBuilder.Entity<DoctorSpecialization>()
-                .HasOne(ds => ds.Specialization)
-                .WithMany(s => s.DoctorSpecializations)
-                .HasForeignKey(ds => ds.SpecializationId)
-                .OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<Appointment>()
     .Property(a => a.Fee)
     .HasPrecision(18, 2);
@@ -177,6 +189,19 @@ namespace ClinicManagement.Infrastructure.DbContext
             {
                 fk.DeleteBehavior = DeleteBehavior.Restrict;
             }
+        }
+
+        private static AppointmentType ConvertToAppointmentType(string value)
+        {
+            if (Enum.TryParse<AppointmentType>(value, true, out var result))
+                return result;
+
+            return value switch
+            {
+                "Follow-up" or "Follow Up" => AppointmentType.FollowUp,
+                "General Checkup" => AppointmentType.GeneralCheckup,
+                _ => AppointmentType.GeneralCheckup
+            };
         }
     }
 }

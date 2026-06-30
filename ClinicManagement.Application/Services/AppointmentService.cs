@@ -2,6 +2,7 @@ using AutoMapper;
 using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
 using ClinicManagement.Domain.Entities;
+using ClinicManagement.Domain.Enums;
 using ClinicManagement.Domain.IRepository;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -44,7 +45,6 @@ namespace ClinicManagement.Application.Services
             {
                 _logger.LogInformation("Creating appointment - requested by user {User}", user.Identity?.Name);
 
-                // الحصول على معلومات المستخدم الحالي
                 var currentUser = await _userManager.GetUserAsync(user);
                 if (currentUser == null)
                     throw new UnauthorizedAccessException("User not authenticated");
@@ -52,7 +52,6 @@ namespace ClinicManagement.Application.Services
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
                 var currentUserRole = currentUserRoles.FirstOrDefault() ?? "Patient";
 
-                // التحقق من صلاحيات المريض
                 if (currentUserRole == "Patient")
                 {
                     var patient = await _patientRepository.GetByUserIdAsync(currentUser.Id);
@@ -62,7 +61,6 @@ namespace ClinicManagement.Application.Services
                         throw new KeyNotFoundException("Patient profile not found. Please complete your profile first.");
                     }
 
-                    // المريض لا يمكنه حجز موعد إلا لنفسه
                     if (createAppointmentDto.PatientId != patient.Id)
                     {
                         _logger.LogWarning("Patient {PatientId} attempted to book appointment for another patient {TargetPatientId}",
@@ -72,11 +70,9 @@ namespace ClinicManagement.Application.Services
                 }
                 else if (currentUserRole != "Admin" && currentUserRole != "Secretary")
                 {
-                    // إذا كان المستخدم ليس Admin أو Secretary أو Patient
                     throw new UnauthorizedAccessException("You don't have permission to create appointments.");
                 }
 
-                // التحقق من وجود الطبيب
                 var doctor = await _doctorRepository.GetByIdAsync(createAppointmentDto.DoctorId);
                 if (doctor == null)
                 {
@@ -84,7 +80,6 @@ namespace ClinicManagement.Application.Services
                     throw new KeyNotFoundException($"Doctor with ID {createAppointmentDto.DoctorId} not found.");
                 }
 
-                // التحقق من وجود المريض
                 var patientForAppointment = await _patientRepository.GetByIdAsync(createAppointmentDto.PatientId);
                 if (patientForAppointment == null)
                 {
@@ -92,7 +87,6 @@ namespace ClinicManagement.Application.Services
                     throw new KeyNotFoundException($"Patient with ID {createAppointmentDto.PatientId} not found.");
                 }
 
-                // التحقق من توفر الوقت
                 var isTimeSlotAvailable = await _appointmentRepository.IsTimeSlotAvailableAsync(
                     createAppointmentDto.DoctorId,
                     createAppointmentDto.AppointmentDate,
@@ -106,7 +100,6 @@ namespace ClinicManagement.Application.Services
                     throw new InvalidOperationException("This time slot is not available. Please choose another time.");
                 }
 
-                // التحقق من صحة التاريخ والوقت
                 if (createAppointmentDto.AppointmentDate.Date < DateTime.Today)
                 {
                     throw new ArgumentException("Appointment date cannot be in the past.");
@@ -117,10 +110,8 @@ namespace ClinicManagement.Application.Services
                     throw new ArgumentException("End time must be after start time.");
                 }
 
-                // إنشاء رقم موعد فريد
                 var appointmentNumber = GenerateAppointmentNumber();
 
-                // إنشاء الموعد
                 var appointment = new Appointment
                 {
                     Id = Guid.NewGuid(),
@@ -130,11 +121,11 @@ namespace ClinicManagement.Application.Services
                     AppointmentDate = createAppointmentDto.AppointmentDate,
                     StartTime = createAppointmentDto.StartTime,
                     EndTime = createAppointmentDto.EndTime,
-                    AppointmentType = createAppointmentDto.AppointmentType ?? "General Checkup",
+                    AppointmentType = createAppointmentDto.AppointmentType ?? Domain.Enums.AppointmentType.GeneralCheckup,
                     Description = createAppointmentDto.Description,
                     Reason = createAppointmentDto.Reason,
                     Notes = createAppointmentDto.Notes,
-                    Status = "Scheduled",
+                    Status = AppointmentStatus.Scheduled,
                     IsCancelled = false,
                     IsCompleted = false,
                     Fee = doctor.ConsultationFee,
@@ -149,8 +140,7 @@ namespace ClinicManagement.Application.Services
                 _logger.LogInformation("Appointment created successfully. ID: {AppointmentId}, Number: {AppointmentNumber}",
                     appointment.Id, appointment.AppointmentNumber);
 
-                // الحصول على الموعد المحدث مع بيانات التنقل
-                var createdAppointment = await _appointmentRepository.GetByIdAsync(appointment.Id);
+                var createdAppointment = await _appointmentRepository.GetAppointmentWithDetailsAsync(appointment.Id);
                 return _mapper.Map<AppointmentDto>(createdAppointment);
             }
             catch (UnauthorizedAccessException ex)
@@ -187,14 +177,12 @@ namespace ClinicManagement.Application.Services
             {
                 _logger.LogInformation("Updating appointment with ID: {AppointmentId}", id);
 
-                // الحصول على الموعد الحالي
                 var existingAppointment = await _appointmentRepository.GetByIdAsync(id);
                 if (existingAppointment == null)
                 {
                     throw new KeyNotFoundException($"Appointment with ID {id} not found.");
                 }
 
-                // التحقق من الصلاحيات - فقط Admin و Secretary يمكنهم التعديل
                 var currentUser = await _userManager.GetUserAsync(user);
                 if (currentUser == null)
                     throw new UnauthorizedAccessException("User not authenticated");
@@ -205,33 +193,29 @@ namespace ClinicManagement.Application.Services
                     throw new UnauthorizedAccessException("You don't have permission to update appointments.");
                 }
 
-                // التحقق من وجود الطبيب
                 var doctor = await _doctorRepository.GetByIdAsync(updateAppointmentDto.DoctorId);
                 if (doctor == null)
                 {
                     throw new KeyNotFoundException($"Doctor with ID {updateAppointmentDto.DoctorId} not found.");
                 }
 
-                // التحقق من توفر الوقت (استثناء الموعد الحالي)
                 var isTimeSlotAvailable = await _appointmentRepository.IsTimeSlotAvailableAsync(
                     updateAppointmentDto.DoctorId,
                     updateAppointmentDto.AppointmentDate,
                     updateAppointmentDto.StartTime,
                     updateAppointmentDto.EndTime,
-                    id); // استثناء الموعد الحالي
+                    id); 
 
                 if (!isTimeSlotAvailable)
                 {
                     throw new InvalidOperationException("The selected time slot is not available.");
                 }
 
-                // التحقق من صحة الوقت
                 if (updateAppointmentDto.StartTime >= updateAppointmentDto.EndTime)
                 {
                     throw new ArgumentException("End time must be after start time.");
                 }
 
-                // تحديث بيانات الموعد
                 existingAppointment.DoctorId = updateAppointmentDto.DoctorId;
                 existingAppointment.AppointmentDate = updateAppointmentDto.AppointmentDate;
                 existingAppointment.StartTime = updateAppointmentDto.StartTime;
@@ -266,13 +250,12 @@ namespace ClinicManagement.Application.Services
             {
                 _logger.LogInformation("Getting appointment by ID: {AppointmentId}", id);
 
-                var appointment = await _appointmentRepository.GetByIdAsync(id);
+                var appointment = await _appointmentRepository.GetAppointmentWithDetailsAsync(id);
                 if (appointment == null)
                 {
                     throw new KeyNotFoundException($"Appointment with ID {id} not found.");
                 }
 
-                // التحقق من الصلاحيات
                 await CheckAppointmentAccessPermissionAsync(appointment, user);
 
                 _logger.LogInformation("Successfully retrieved appointment with ID: {AppointmentId}", id);
@@ -305,7 +288,6 @@ namespace ClinicManagement.Application.Services
 
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
 
-                // فقط Admin و Secretary و Doctor يمكنهم رؤية جميع المواعيد
                 if (!currentUserRoles.Any(r => r == "Admin" || r == "Secretary" || r == "Doctor"))
                 {
                     throw new UnauthorizedAccessException("You don't have permission to view all appointments.");
@@ -357,8 +339,7 @@ namespace ClinicManagement.Application.Services
                 }
                 else
                 {
-                    // Admin و Secretary يرون جميع المواعيد
-                    appointments = await _appointmentRepository.GetAllAsync();
+                    appointments = await _appointmentRepository.GetAllAppointmentsWithDetailsAsync();
                 }
 
                 return _mapper.Map<IEnumerable<AppointmentDto>>(appointments);
@@ -380,7 +361,6 @@ namespace ClinicManagement.Application.Services
 
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
 
-                // فقط Admin و Secretary و Doctor يمكنهم رؤية مواعيد اليوم
                 if (!currentUserRoles.Any(r => r == "Admin" || r == "Secretary" || r == "Doctor"))
                 {
                     throw new UnauthorizedAccessException("You don't have permission to view today's appointments.");
@@ -411,10 +391,8 @@ namespace ClinicManagement.Application.Services
                 if (appointment == null)
                     throw new KeyNotFoundException($"Appointment with ID {id} not found.");
 
-                // التحقق من الصلاحيات
                 await CheckCancelPermissionAsync(appointment, user);
 
-                // التحقق من إمكانية الإلغاء
                 if (appointment.AppointmentDate.Date < DateTime.Today.Date)
                     throw new InvalidOperationException("Cannot cancel past appointments.");
 
@@ -424,7 +402,6 @@ namespace ClinicManagement.Application.Services
                 if (appointment.IsCompleted)
                     throw new InvalidOperationException("Cannot cancel completed appointments.");
 
-                // إلغاء الموعد
                 appointment.Cancel(cancellationReason ?? "Cancelled by user");
                 appointment.LastModifiedDate = DateTime.UtcNow;
 
@@ -455,7 +432,6 @@ namespace ClinicManagement.Application.Services
                 if (appointment == null)
                     throw new KeyNotFoundException($"Appointment with ID {id} not found.");
 
-                // التحقق من الصلاحيات - فقط Admin و Doctor المعين يمكنهم إكمال الموعد
                 var currentUser = await _userManager.GetUserAsync(user);
                 if (currentUser == null)
                     throw new UnauthorizedAccessException("User not authenticated");
@@ -474,14 +450,12 @@ namespace ClinicManagement.Application.Services
                         throw new UnauthorizedAccessException("You can only complete your own appointments.");
                 }
 
-                // التحقق من إمكانية الإكمال
                 if (appointment.IsCompleted)
                     throw new InvalidOperationException("Appointment is already completed.");
 
                 if (appointment.IsCancelled)
                     throw new InvalidOperationException("Cannot complete cancelled appointments.");
 
-                // إكمال الموعد
                 appointment.Complete();
                 appointment.PaymentStatus = "Paid";
                 appointment.LastModifiedDate = DateTime.UtcNow;
@@ -503,6 +477,42 @@ namespace ClinicManagement.Application.Services
             }
         }
 
+        public async Task<AppointmentDto> RescheduleAppointmentAsync(Guid id, RescheduleAppointmentDto rescheduleDto, ClaimsPrincipal user)
+        {
+            try
+            {
+                _logger.LogInformation("Rescheduling appointment {AppointmentId}", id);
+
+                var appointment = await _appointmentRepository.GetAppointmentWithDetailsAsync(id);
+                if (appointment == null)
+                    throw new KeyNotFoundException($"Appointment with ID {id} not found.");
+
+                await CheckAppointmentAccessPermissionAsync(appointment, user);
+
+                if (!await IsTimeSlotAvailableAsync(appointment.DoctorId,
+                    rescheduleDto.NewAppointmentDate, rescheduleDto.NewStartTime, rescheduleDto.NewEndTime, id))
+                {
+                    throw new InvalidOperationException("The requested time slot is not available. Please choose a different time.");
+                }
+
+                var appointmentResult = await _appointmentRepository.RescheduleAppointmentAsync(
+                    id, rescheduleDto.NewAppointmentDate, rescheduleDto.NewStartTime, rescheduleDto.NewEndTime, rescheduleDto.RescheduleReason ?? "");
+
+                _logger.LogInformation("Appointment {AppointmentId} rescheduled successfully", id);
+                return _mapper.Map<AppointmentDto>(appointmentResult);
+            }
+            catch (Exception ex) when (ex is KeyNotFoundException || ex is UnauthorizedAccessException || ex is InvalidOperationException)
+            {
+                _logger.LogWarning(ex, "Cannot reschedule appointment {AppointmentId}", id);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error rescheduling appointment {AppointmentId}", id);
+                throw new ApplicationException("An error occurred while rescheduling appointment.");
+            }
+        }
+
         public async Task<bool> IsTimeSlotAvailableAsync(Guid doctorId, DateTime date, TimeSpan startTime, TimeSpan endTime, Guid? excludeAppointmentId = null)
         {
             try
@@ -517,7 +527,6 @@ namespace ClinicManagement.Application.Services
             }
         }
 
-        // دفع مساعد للتحقق من صلاحيات الوصول إلى الموعد
         private async Task CheckAppointmentAccessPermissionAsync(Appointment appointment, ClaimsPrincipal user)
         {
             var currentUser = await _userManager.GetUserAsync(user);
@@ -526,11 +535,9 @@ namespace ClinicManagement.Application.Services
 
             var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
 
-            // Admin و Secretary يمكنهم رؤية كل المواعيد
             if (currentUserRoles.Any(r => r == "Admin" || r == "Secretary"))
                 return;
 
-            // Doctor يمكنه رؤية مواعيده فقط
             if (currentUserRoles.Contains("Doctor"))
             {
                 var doctor = await _doctorRepository.GetByUserIdAsync(currentUser.Id);
@@ -538,7 +545,6 @@ namespace ClinicManagement.Application.Services
                     return;
             }
 
-            // Patient يمكنه رؤية مواعيده فقط
             if (currentUserRoles.Contains("Patient"))
             {
                 var patient = await _patientRepository.GetByUserIdAsync(currentUser.Id);
@@ -549,7 +555,6 @@ namespace ClinicManagement.Application.Services
             throw new UnauthorizedAccessException("You don't have permission to view this appointment.");
         }
 
-        // دفع مساعد للتحقق من صلاحيات الإلغاء
         private async Task CheckCancelPermissionAsync(Appointment appointment, ClaimsPrincipal user)
         {
             var currentUser = await _userManager.GetUserAsync(user);
@@ -558,11 +563,9 @@ namespace ClinicManagement.Application.Services
 
             var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
 
-            // Admin و Secretary يمكنهم إلغاء أي موعد
             if (currentUserRoles.Any(r => r == "Admin" || r == "Secretary"))
                 return;
 
-            // Doctor يمكنه إلغاء مواعيده فقط
             if (currentUserRoles.Contains("Doctor"))
             {
                 var doctor = await _doctorRepository.GetByUserIdAsync(currentUser.Id);
@@ -570,7 +573,6 @@ namespace ClinicManagement.Application.Services
                     return;
             }
 
-            // Patient يمكنه إلغاء مواعيده فقط
             if (currentUserRoles.Contains("Patient"))
             {
                 var patient = await _patientRepository.GetByUserIdAsync(currentUser.Id);
@@ -581,7 +583,6 @@ namespace ClinicManagement.Application.Services
             throw new UnauthorizedAccessException("You don't have permission to cancel this appointment.");
         }
 
-        // توليد رقم موعد فريد
         private string GenerateAppointmentNumber()
         {
             var datePart = DateTime.Now.ToString("yyyyMMdd");
@@ -589,7 +590,6 @@ namespace ClinicManagement.Application.Services
             return $"APT-{datePart}-{randomPart}";
         }
 
-        // وظائف إضافية
         public async Task<IEnumerable<AppointmentDto>> GetUpcomingAppointmentsAsync(ClaimsPrincipal user)
         {
             try
@@ -639,19 +639,17 @@ namespace ClinicManagement.Application.Services
 
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
 
-                // Only Admin, Secretary, and Doctor can filter appointments
                 if (!currentUserRoles.Any(r => r == "Admin" || r == "Secretary" || r == "Doctor"))
                 {
                     throw new UnauthorizedAccessException("You don't have permission to filter appointments.");
                 }
 
-                // If Doctor, filter only their appointments
                 if (currentUserRoles.Contains("Doctor"))
                 {
                     var doctor = await _doctorRepository.GetByUserIdAsync(currentUser.Id);
                     if (doctor != null)
                     {
-                        filter.DoctorId = doctor.Id; // Force filter to only show doctor's appointments
+                        filter.DoctorId = doctor.Id; 
                     }
                 }
                 AppointmentFilteerDto mapping = new AppointmentFilteerDto
@@ -664,7 +662,6 @@ namespace ClinicManagement.Application.Services
                     AppointmentType = filter.AppointmentType,
                     
                 };
-                // Get filtered appointments from repository
                 var appointments = await _appointmentRepository.GetFilteredAppointmentsAsync(mapping);
 
                 return _mapper.Map<IEnumerable<AppointmentDto>>(appointments);
@@ -683,7 +680,6 @@ namespace ClinicManagement.Application.Services
                 _logger.LogInformation("Checking availability for doctor {DoctorId} on {Date} from {StartTime} to {EndTime}",
                     doctorId, date, startTime, endTime);
 
-                // Check if doctor exists
                 var doctor = await _doctorRepository.GetByIdAsync(doctorId);
                 if (doctor == null)
                 {
@@ -691,27 +687,23 @@ namespace ClinicManagement.Application.Services
                     throw new KeyNotFoundException($"Doctor with ID {doctorId} not found.");
                 }
 
-                // Check if date is in the past
                 if (date.Date < DateTime.Today)
                 {
                     return false;
                 }
 
-                // Check working hours (assuming 9 AM to 5 PM)
                 if (startTime < new TimeSpan(9, 0, 0) || endTime > new TimeSpan(17, 0, 0))
                 {
                     _logger.LogWarning("Time slot {StartTime}-{EndTime} is outside working hours", startTime, endTime);
                     return false;
                 }
 
-                // Check if time slot is valid (at least 30 minutes)
                 if ((endTime - startTime).TotalMinutes < 30)
                 {
                     _logger.LogWarning("Time slot {StartTime}-{EndTime} is less than 30 minutes", startTime, endTime);
                     return false;
                 }
 
-                // Check for conflicts with existing appointments
                 return await IsTimeSlotAvailableAsync(doctorId, date, startTime, endTime);
             }
             catch (Exception ex)
@@ -737,20 +729,17 @@ namespace ClinicManagement.Application.Services
                     throw new UnauthorizedAccessException("You don't have permission to view available slots.");
                 }
 
-                // Load doctor with schedules
                 var doctor = await _doctorRepository.GetDoctorWithSchedulesAsync(doctorId);
                 if (doctor == null)
                 {
                     throw new KeyNotFoundException($"Doctor with ID {doctorId} not found.");
                 }
 
-                // Check if date is in the past
                 if (date.Date < DateTime.Today)
                 {
                     return Enumerable.Empty<AppointmentSlotDto>();
                 }
 
-                // Find schedule for this day of week
                 var schedule = doctor.Schedules.FirstOrDefault(s => s.DayOfWeek == date.DayOfWeek && s.IsWorking);
                 if (schedule == null)
                 {
@@ -767,7 +756,6 @@ namespace ClinicManagement.Application.Services
                 {
                     var slotEnd = time.Add(slotDuration);
 
-                    // Check if this slot is available
                     var isAvailable = await IsTimeSlotAvailableAsync(doctorId, date, time, slotEnd);
 
                     slots.Add(new AppointmentSlotDto

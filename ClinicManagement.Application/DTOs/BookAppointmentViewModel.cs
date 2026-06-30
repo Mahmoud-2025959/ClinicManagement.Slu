@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc.Rendering;
+﻿using ClinicManagement.Domain.Enums;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -28,7 +29,7 @@ namespace ClinicManagement.Application.DTOs
         [DataType(DataType.Time)]
         public TimeSpan EndTime { get; set; } = new TimeSpan(9, 30, 0);
 
-        public string? AppointmentType { get; set; }
+        public AppointmentType? AppointmentType { get; set; }
         public string? Description { get; set; }
         public string? Reason { get; set; }
         public string? Notes { get; set; }

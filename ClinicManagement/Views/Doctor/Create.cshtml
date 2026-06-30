@@ -57,29 +57,21 @@
                         </div>
 
                         <div class="row">
-                            <!-- Specialty - Required -->
+                            <!-- Specialization - Required -->
                             <div class="col-md-6 mb-3">
-                                <label asp-for="Specialty" class="form-label fw-bold">
-                                    Specialty <span class="text-danger">*</span>
+                                <label asp-for="SpecializationId" class="form-label fw-bold">
+                                    Specialization <span class="text-danger">*</span>
                                 </label>
                                 <div class="input-group">
                                     <span class="input-group-text">
                                         <i class="fas fa-stethoscope"></i>
                                     </span>
-                                    <select asp-for="Specialty" class="form-select" required>
-                                        <option value="">Select Specialty</option>
-                                        <option value="Cardiology">Cardiology</option>
-                                        <option value="Dermatology">Dermatology</option>
-                                        <option value="Neurology">Neurology</option>
-                                        <option value="Pediatrics">Pediatrics</option>
-                                        <option value="Orthopedics">Orthopedics</option>
-                                        <option value="Gynecology">Gynecology</option>
-                                        <option value="Ophthalmology">Ophthalmology</option>
-                                        <option value="Psychiatry">Psychiatry</option>
-                                        <option value="Other">Other</option>
+                                    <select asp-for="SpecializationId" class="form-select"
+                                            asp-items="@(new SelectList(ViewBag.Specializations, "Id", "Name"))" required>
+                                        <option value="">Select Specialization</option>
                                     </select>
                                 </div>
-                                <span asp-validation-for="Specialty" class="text-danger small"></span>
+                                <span asp-validation-for="SpecializationId" class="text-danger small"></span>
                             </div>
 
                             <!-- License Number - Required -->
@@ -379,7 +371,7 @@
                                 </small>
                             </div>
                             <div class="btn-group" role="group">
-                                <a asp-action="Index" class="btn btn-outline-secondary px-4">
+                                <a asp-action="List" class="btn btn-outline-secondary px-4">
                                     <i class="fas fa-times me-2"></i>Cancel
                                 </a>
                                 <button type="reset" class="btn btn-warning px-4">

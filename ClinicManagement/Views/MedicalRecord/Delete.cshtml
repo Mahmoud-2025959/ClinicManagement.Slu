@@ -1,0 +1,61 @@
+@model ClinicManagement.Application.DTOs.MedicalRecordDto
+
+@{
+    ViewData["Title"] = "Delete Medical Record";
+}
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Delete Medical Record
+                    </h4>
+                </div>
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-trash-alt fa-5x text-danger mb-4"></i>
+                    <h3 class="text-light mb-3">Are you sure?</h3>
+                    <p class="text-muted mb-4">
+                        You are about to delete the medical record for <strong>@Model.PatientName</strong>
+                        from <strong>@Model.FormattedDate</strong>.
+                        <br>This action cannot be undone.
+                    </p>
+
+                    <div class="card bg-light mb-4 p-4 text-start">
+                        <div class="row">
+                            <div class="col-6">
+                                <small class="text-muted">Patient</small>
+                                <p class="fw-bold text-light">@Model.PatientName</p>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Diagnosis</small>
+                                <p class="fw-bold text-light">@Model.Diagnosis</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form asp-action="Delete" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn btn-danger btn-lg px-5 me-2">
+                            <i class="fas fa-trash me-2"></i>Delete
+                        </button>
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-lg px-5">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .bg-light {
+            background: rgba(255,255,255,0.05) !important;
+            border-radius: 10px;
+        }
+    </style>
+}

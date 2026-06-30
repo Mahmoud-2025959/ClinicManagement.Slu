@@ -229,12 +229,6 @@ namespace ClinicManagement.Application.Services
                     _logger.LogWarning("Patient profile not found for user ID: {UserId} with role: {Role}",
                         currentUserId, currentUserRole);
 
-                    // إذا كان Admin، أعطه رسالة مختلفة
-                    if (currentUserRole == "Admin")
-                    {
-                        throw new KeyNotFoundException("Admin does not have a patient profile. You can create one if needed.");
-                    }
-
                     return null;
                 }
 
@@ -367,21 +361,27 @@ namespace ClinicManagement.Application.Services
                 _logger.LogInformation("Creating patient profile for user ID: {UserId} with role: {Role}",
                     currentUserId, currentUserRole);
 
-                // Set UserId from current user if not provided or if user is Patient
-                if (createPatientDto.UserId == Guid.Empty || currentUserRole == "Patient")
+                // Set UserId from current user only for Patient role (self-registration)
+                if (currentUserRole == "Patient")
                 {
                     createPatientDto.UserId = currentUserId;
-                }
 
-                // Check if patient already exists
-                var existingPatient = await _patientRepository.GetByUserIdAsync(createPatientDto.UserId);
-                if (existingPatient != null)
-                {
-                    throw new InvalidOperationException("Patient profile already exists for this user");
+                    // Check if patient profile already exists
+                    var existingPatient = await _patientRepository.GetByUserIdAsync(currentUserId);
+                    if (existingPatient != null)
+                    {
+                        throw new InvalidOperationException("Patient profile already exists for this user");
+                    }
                 }
 
                 var patient = _mapper.Map<Patient>(createPatientDto);
                 patient.CreatedAt = DateTime.UtcNow;
+
+                // Admin-created patients are not linked to a user account
+                if (currentUserRole != "Patient")
+                {
+                    patient.UserId = null;
+                }
 
                 await _patientRepository.AddAsync(patient);
                 await _patientRepository.SaveChangesAsync();
@@ -463,7 +463,7 @@ namespace ClinicManagement.Application.Services
             {
                 _logger.LogInformation("Deleting patient with ID: {PatientId}", id);
 
-                var patient = await _patientRepository.GetByIdAsync(id);
+                var patient = await _patientRepository.GetPatientWithDetailsAsync(id);
                 if (patient == null)
                 {
                     throw new KeyNotFoundException($"Patient with ID {id} not found");
@@ -473,6 +473,16 @@ namespace ClinicManagement.Application.Services
                 if (currentUserRole != "Admin")
                 {
                     throw new UnauthorizedAccessException("Only administrators can delete patient profiles");
+                }
+
+                if (patient.Appointments != null && patient.Appointments.Any())
+                {
+                    throw new InvalidOperationException($"Cannot delete patient '{patient.User?.firstname} {patient.User?.lastname}' because they have {patient.Appointments.Count} existing appointment(s). Please cancel or delete the appointments first.");
+                }
+
+                if (patient.MedicalRecords != null && patient.MedicalRecords.Any())
+                {
+                    throw new InvalidOperationException($"Cannot delete patient '{patient.User?.firstname} {patient.User?.lastname}' because they have {patient.MedicalRecords.Count} existing medical record(s). Please delete the medical records first.");
                 }
 
                 _patientRepository.Remove(patient);

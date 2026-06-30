@@ -1,428 +1,363 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark" data-theme="dark">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - ClinicManagement</title>
+    <meta name="description" content="Clinic Management System — Modern Healthcare Platform" />
+    <title>@ViewData["Title"] — MediCare</title>
+
+    <!-- Preconnect for performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap -->
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <!-- Our Design System -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/ClinicManagement.styles.css" asp-append-version="true" />
-    <!-- Add Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
-                    <i class="fas fa-hospital me-2 text-primary"></i>ClinicManagement
+<!-- Page Loader -->
+<div class="page-loader" id="pageLoader">
+    <div class="loader-spinner"></div>
+</div>
+
+@using System.Security.Claims
+@{
+    var isAuthenticated = User.Identity?.IsAuthenticated ?? false;
+    var userName = User.FindFirst(ClaimTypes.Name)?.Value ?? "";
+    var userEmail = User.FindFirst(ClaimTypes.Email)?.Value ?? "";
+    var displayName = !string.IsNullOrEmpty(userName) ? userName : userEmail;
+    var initials = displayName.Length >= 2 ? displayName.Substring(0, 2).ToUpper() : "U";
+    var isAuth = ViewData["Layout"] as string != "NoSidebar";
+    var currentPath = Context.Request.Path.Value ?? "";
+}
+
+@if (!isAuthenticated)
+{
+    <!-- Auth layout: no sidebar -->
+    <div>@RenderBody()</div>
+}
+else
+{
+    <!-- ── Sidebar Overlay (mobile) ── -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ═══════════════════════════════
+         SIDEBAR
+    ═══════════════════════════════ -->
+    <aside class="sidebar" id="sidebar">
+
+        <!-- Logo -->
+        <a class="sidebar-logo" asp-controller="Home" asp-action="Index">
+            <div class="sidebar-logo-icon">
+                <i class="fas fa-heartbeat"></i>
+            </div>
+            <div class="sidebar-logo-text">
+                <strong>MediCare</strong>
+                <span>Clinic Management</span>
+            </div>
+        </a>
+
+        <!-- Navigation -->
+        <nav class="sidebar-nav">
+
+            <!-- Main -->
+            <div class="nav-section-label">Main</div>
+
+            <a asp-controller="Home" asp-action="Index"
+               class="@(currentPath == "/" || currentPath == "/Home/Index" ? "active" : "")">
+                <i class="fas fa-th-large"></i> Dashboard
+            </a>
+
+            @if (User.IsInRole("Admin") || User.IsInRole("Secretary"))
+            {
+                <!-- Secretary Group -->
+                <div class="nav-section-label">Secretary</div>
+
+                <a asp-controller="Secretary" asp-action="Dashboard"
+                   class="@(currentPath.StartsWith("/Secretary/Dashboard") ? "active" : "")">
+                    <i class="fas fa-tachometer-alt"></i> Overview
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
-                        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
+
+                <a asp-controller="Appointment" asp-action="Book"
+                   class="@(currentPath == "/Appointment/Book" ? "active" : "")">
+                    <i class="fas fa-calendar-plus"></i> New Appointment
+                </a>
+
+                <a asp-controller="Secretary" asp-action="AppointmentList"
+                   class="@(currentPath.StartsWith("/Secretary/AppointmentList") ? "active" : "")">
+                    <i class="fas fa-list-alt"></i> Appointments
+                </a>
+            }
+
+            <!-- Clinical -->
+            <div class="nav-section-label">Clinical</div>
+
+            <a asp-controller="Doctor" asp-action="List"
+               class="@(currentPath.StartsWith("/Doctor") ? "active" : "")">
+                <i class="fas fa-user-md"></i> Doctors
+            </a>
+
+            <a asp-controller="Patient" asp-action="List"
+               class="@(currentPath.StartsWith("/Patient") ? "active" : "")">
+                <i class="fas fa-users"></i> Patients
+            </a>
+
+            <a asp-controller="MedicalRecord" asp-action="Index"
+               class="@(currentPath.StartsWith("/MedicalRecord") ? "active" : "")">
+                <i class="fas fa-notes-medical"></i> Medical Records
+            </a>
+
+            <!-- Appointments -->
+            <div class="nav-section-label">Appointments</div>
+
+            <a asp-controller="Appointment" asp-action="MyAppointments"
+               class="@(currentPath == "/Appointment/MyAppointments" ? "active" : "")">
+                <i class="fas fa-calendar-check"></i> My Appointments
+            </a>
+
+            <a asp-controller="Appointment" asp-action="Book"
+               class="@(currentPath == "/Appointment/Book" ? "active" : "")">
+                <i class="fas fa-plus-circle"></i> Book Appointment
+            </a>
+
+            @if (User.IsInRole("Admin") || User.IsInRole("Secretary") || User.IsInRole("Doctor"))
+            {
+                <a asp-controller="Appointment" asp-action="Today"
+                   class="@(currentPath == "/Appointment/Today" ? "active" : "")">
+                    <i class="fas fa-calendar-day"></i> Today's Schedule
+                </a>
+
+                <a asp-controller="Appointment" asp-action="All"
+                   class="@(currentPath == "/Appointment/All" ? "active" : "")">
+                    <i class="fas fa-th"></i> All Appointments
+                </a>
+            }
+
+            <!-- Account -->
+            <div class="nav-section-label">Account</div>
+
+            <a asp-controller="Account" asp-action="ChangePassword"
+               class="@(currentPath.StartsWith("/Account/ChangePassword") ? "active" : "")">
+                <i class="fas fa-key"></i> Change Password
+            </a>
+
+            <div class="sidebar-divider"></div>
+
+            <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0">
+                @Html.AntiForgeryToken()
+                <button type="submit" style="width:100%;background:none;border:none;padding:0;cursor:pointer;">
+                    <span class="sidebar-nav" style="display:block">
+                        <a href="#" onclick="this.closest('form').submit(); return false;"
+                           style="color: #ef4444 !important;">
+                            <i class="fas fa-sign-out-alt" style="color:#ef4444"></i> Sign Out
+                        </a>
+                    </span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    @using System.Security.Claims
-                    @{
-                        var isAuthenticated = User.Identity?.IsAuthenticated ?? false;
-                        var userName = User.FindFirst(ClaimTypes.Name)?.Value;
-                        var userEmail = User.FindFirst(ClaimTypes.Email)?.Value;
-                    }
+            </form>
 
-                    <!-- Main Navigation Menu -->
-                    <ul class="navbar-nav flex-grow-1">
-                        <!-- Home - Always visible -->
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Home" asp-action="Index">
-                                <i class="fas fa-home me-1"></i>Home
-                            </a>
-                        </li>
-
-                        @if (isAuthenticated)
-                        {
-                            <!-- Doctors Menu -->
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="fas fa-user-md me-1"></i>Doctors
-                                </a>
-                                <ul class="dropdown-menu">
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Doctor" asp-action="List">
-                                            <i class="fas fa-list me-2"></i>All Doctors
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Doctor" asp-action="Available">
-                                            <i class="fas fa-calendar-check me-2"></i>Available Doctors
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Doctor" asp-action="Create">
-                                            <i class="fas fa-plus me-2"></i>Add New Doctor
-                                        </a>
-                                    </li>
-                                </ul>
-                            </li>
-
-                            <!-- Patients Menu -->
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="fas fa-user-injured me-1"></i>Patients
-                                </a>
-                                <ul class="dropdown-menu">
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Patient" asp-action="Profile">
-                                            <i class="fas fa-id-card me-2"></i>My Profile
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Patient" asp-action="Edit">
-                                            <i class="fas fa-edit me-2"></i>Edit My Profile
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Patient" asp-action="List">
-                                            <i class="fas fa-list me-2"></i>All Patients
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Patient" asp-action="Create">
-                                            <i class="fas fa-plus me-2"></i>Add New Patient
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-chart-bar me-2"></i>Patients Reports
-                                        </a>
-                                    </li>
-                                </ul>
-                            </li>
-
-                            <!-- Appointments Menu -->
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="fas fa-calendar-alt me-1"></i>Appointments
-                                </a>
-                                <ul class="dropdown-menu">
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Appointment" asp-action="MyAppointments">
-                                            <i class="fas fa-calendar me-2"></i>My Appointments
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Appointment" asp-action="Book">
-                                            <i class="fas fa-calendar-plus me-2"></i>Book Appointment
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Appointment" asp-action="All">
-                                            <i class="fas fa-list me-2"></i>All Appointments
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Appointment" asp-action="Today">
-                                            <i class="fas fa-calendar-day me-2"></i>Today's Appointments
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-chart-pie me-2"></i>Appointments Analytics
-                                        </a>
-                                    </li>
-                                </ul>
-                            </li>
-
-                            @if (User.IsInRole("Admin") || User.IsInRole("Secretary"))
-                            {
-                                <!-- Secretary Menu -->
-                                <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="fas fa-user-tie me-1"></i>Secretary
-                                    </a>
-                                    <ul class="dropdown-menu">
-                                        <li>
-                                            <a class="dropdown-item" asp-controller="Secretary" asp-action="Dashboard">
-                                                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a class="dropdown-item" asp-controller="Secretary" asp-action="NewAppointment">
-                                                <i class="fas fa-plus-circle me-2"></i>New Appointment
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a class="dropdown-item" asp-controller="Secretary" asp-action="AppointmentList">
-                                                <i class="fas fa-calendar-alt me-2"></i>Appointments List
-                                            </a>
-                                        </li>
-                                    </ul>
-                                </li>
-                            }
-
-                            <!-- Medical Records Menu -->
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="fas fa-file-medical me-1"></i>Medical Records
-                                </a>
-                                <ul class="dropdown-menu">
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-search me-2"></i>View Records
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-plus me-2"></i>Add Record
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-database me-2"></i>Manage Records
-                                        </a>
-                                    </li>
-                                </ul>
-                            </li>
-
-                            <!-- Admin Menu -->
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="fas fa-cogs me-1"></i>Admin
-                                </a>
-                                <ul class="dropdown-menu">
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-users-cog me-2"></i>User Management
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-chart-bar me-2"></i>Reports & Analytics
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-sliders-h me-2"></i>System Settings
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-database me-2"></i>Backup & Restore
-                                        </a>
-                                    </li>
-                                </ul>
-                            </li>
-
-                            <!-- Privacy -->
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Home" asp-action="Privacy">
-                                    <i class="fas fa-shield-alt me-1"></i>Privacy
-                                </a>
-                            </li>
-                        }
-                    </ul>
-
-                    <!-- User Profile & Authentication -->
-                    <ul class="navbar-nav">
-                        @if (isAuthenticated)
-                        {
-                            <!-- Notifications Bell -->
-                            <li class="nav-item dropdown">
-                                <a class="nav-link text-dark position-relative" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="fas fa-bell"></i>
-                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                                        3
-                                        <span class="visually-hidden">unread notifications</span>
-                                    </span>
-                                </a>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><h6 class="dropdown-header">Notifications</h6></li>
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-calendar-check text-success me-2"></i>
-                                            <div>
-                                                <small>New appointment scheduled</small>
-                                                <div class="text-muted small">2 hours ago</div>
-                                            </div>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-user-clock text-info me-2"></i>
-                                            <div>
-                                                <small>Appointment reminder</small>
-                                                <div class="text-muted small">Yesterday</div>
-                                            </div>
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <a class="dropdown-item text-center" href="#">
-                                            <i class="fas fa-eye me-1"></i>View All
-                                        </a>
-                                    </li>
-                                </ul>
-                            </li>
-
-                            <!-- User Profile Dropdown -->
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="fas fa-user-circle me-1"></i>
-                                    @(userName ?? userEmail ?? "User")
-                                </a>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><h6 class="dropdown-header">Signed in as</h6></li>
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-user me-2"></i>@userName
-                                            <br><small class="text-muted">@userEmail</small>
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Patient" asp-action="Profile">
-                                            <i class="fas fa-id-card me-2"></i>My Profile
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Doctor" asp-action="Profile">
-                                            <i class="fas fa-user-md me-2"></i>Doctor Profile
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">
-                                            <i class="fas fa-key me-2"></i>Change Password
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="#">
-                                            <i class="fas fa-cog me-2"></i>Settings
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="dropdown-item text-danger">
-                                                <i class="fas fa-sign-out-alt me-2"></i>Logout
-                                            </button>
-                                        </form>
-                                    </li>
-                                </ul>
-                            </li>
-                        }
-                        else
-                        {
-                            <!-- Login & Register - Only visible when NOT authenticated -->
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">
-                                    <i class="fas fa-sign-in-alt me-1"></i>Login
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Register">
-                                    <i class="fas fa-user-plus me-1"></i>Register
-                                </a>
-                            </li>
-                        }
-                    </ul>
-                </div>
-            </div>
         </nav>
-    </header>
 
-    <!-- Quick Stats Bar - Only show when authenticated -->
-    @if (isAuthenticated)
-    {
-        <div class="bg-light border-bottom py-2">
-            <div class="container">
-                <div class="row text-center">
-                    <div class="col-md-2">
-                        <small class="text-muted">Total Patients</small>
-                        <div class="fw-bold text-primary">156</div>
-                    </div>
-                    <div class="col-md-2">
-                        <small class="text-muted">Total Doctors</small>
-                        <div class="fw-bold text-success">24</div>
-                    </div>
-                    <div class="col-md-2">
-                        <small class="text-muted">Today's Appointments</small>
-                        <div class="fw-bold text-info">18</div>
-                    </div>
-                    <div class="col-md-2">
-                        <small class="text-muted">Pending</small>
-                        <div class="fw-bold text-warning">5</div>
-                    </div>
-                    <div class="col-md-2">
-                        <small class="text-muted">Completed</small>
-                        <div class="fw-bold text-success">12</div>
-                    </div>
-                    <div class="col-md-2">
-                        <small class="text-muted">Cancelled</small>
-                        <div class="fw-bold text-danger">1</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    }
+        <!-- Collapse Toggle -->
+        <button class="sidebar-collapse-btn" id="sidebarCollapseBtn" title="Toggle sidebar">
+            <i class="fas fa-chevron-left"></i>
+            <span>Collapse</span>
+        </button>
 
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-6">
-                    &copy; 2025 - ClinicManagement System
-                </div>
-                <div class="col-md-6 text-end">
-                    <span class="text-muted">
-                        <i class="fas fa-heartbeat me-1 text-danger"></i>
-                        Your Health, Our Priority
+        <!-- User Footer -->
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="user-avatar">@initials</div>
+                <div class="user-info">
+                    <strong>@displayName</strong>
+                    <span>
+                        @if (User.IsInRole("Admin")) { <text>Administrator</text> }
+                        else if (User.IsInRole("Doctor")) { <text>Doctor</text> }
+                        else if (User.IsInRole("Secretary")) { <text>Secretary</text> }
+                        else { <text>Patient</text> }
                     </span>
                 </div>
+                <i class="fas fa-circle" style="font-size:7px; color: var(--success); margin-left: auto;"></i>
             </div>
         </div>
-    </footer>
+    </aside>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <!-- ═══════════════════════════════
+         MAIN WRAPPER
+    ═══════════════════════════════ -->
+    <div class="main-wrapper">
 
-    <!-- Initialize Bootstrap Components -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            // Initialize all dropdowns
-            var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'))
-            var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
-                return new bootstrap.Dropdown(dropdownToggleEl)
-            });
+        <!-- ── Top Bar ── -->
+        <header class="topbar">
+            <!-- Hamburger (mobile) -->
+            <button class="topbar-hamburger" id="hamburgerBtn" aria-label="Toggle sidebar">
+                <i class="fas fa-bars"></i>
+            </button>
 
-            // Initialize tooltips
-            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl)
-            });
+            <div class="topbar-left">
+                <div class="page-title">@(ViewData["Title"] ?? "Dashboard")</div>
+                <div class="page-breadcrumb">
+                    <i class="fas fa-home" style="font-size:0.65rem; margin-right:4px;"></i>
+                    MediCare
+                    @if (ViewData["Title"] != null)
+                    {
+                        <span style="margin: 0 4px; color: var(--text-muted);">/</span>
+                        @ViewData["Title"]
+                    }
+                </div>
+            </div>
 
-            // Prevent dropdown close when clicking inside
-            document.querySelectorAll('.dropdown-menu').forEach(function (dropdown) {
-                dropdown.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                });
-            });
-        });
-    </script>
+            <!-- Search Bar -->
+            <div class="search-bar" id="globalSearch" title="Search patients, doctors... (Ctrl+K)">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Search patients, doctors..." aria-label="Search">
+                <span class="search-hint">Ctrl+K</span>
+            </div>
 
-    @await RenderSectionAsync("Scripts", required: false)
+            <div class="topbar-actions">
+                <!-- Today's date -->
+                <div style="font-size:0.75rem; color: var(--text-muted); display:flex; align-items:center; gap:5px;">
+                    <i class="far fa-calendar-alt" style="color:var(--primary)"></i>
+                    @DateTime.Now.ToString("ddd, MMM dd")
+                </div>
+
+                <!-- Notifications -->
+                <div class="topbar-btn" title="Notifications">
+                    <i class="fas fa-bell" style="font-size:0.9rem;"></i>
+                    <span class="notif-dot"></span>
+                </div>
+
+                <!-- User avatar dropdown -->
+                <div class="dropdown">
+                    <div class="topbar-user" data-bs-toggle="dropdown" aria-expanded="false">
+                        <div class="user-avatar">@initials</div>
+                        <span class="user-name d-none d-md-inline">@displayName</span>
+                        <i class="fas fa-chevron-down" style="font-size:0.65rem; color:var(--text-muted);"></i>
+                    </div>
+                    <ul class="dropdown-menu dropdown-menu-end" style="min-width:200px; margin-top:8px;">
+                        <li>
+                            <div style="padding: 10px 14px; border-bottom: 1px solid var(--border);">
+                                <div style="font-size:0.82rem; font-weight:600; color: var(--text-primary);">@displayName</div>
+                                <div style="font-size:0.72rem; color: var(--text-muted);">@userEmail</div>
+                            </div>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" asp-controller="Patient" asp-action="Profile">
+                                <i class="fas fa-id-card me-2"></i> My Profile
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">
+                                <i class="fas fa-key me-2"></i> Change Password
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form asp-controller="Account" asp-action="Logout" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="dropdown-item" style="color: var(--danger) !important;">
+                                    <i class="fas fa-sign-out-alt me-2"></i> Sign Out
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <!-- ── Alerts ── -->
+        <div style="padding: 0 28px;">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success d-flex align-items-center gap-2 mt-3 mb-0" role="alert">
+                    <i class="fas fa-check-circle"></i>
+                    @TempData["Success"]
+                    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="alert" style="filter: invert(0.5);"></button>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger d-flex align-items-center gap-2 mt-3 mb-0" role="alert">
+                    <i class="fas fa-exclamation-circle"></i>
+                    @TempData["Error"]
+                    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="alert" style="filter: invert(0.5);"></button>
+                </div>
+            }
+            @if (TempData["Warning"] != null)
+            {
+                <div class="alert alert-warning d-flex align-items-center gap-2 mt-3 mb-0" role="alert">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    @TempData["Warning"]
+                    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="alert" style="filter: invert(0.5);"></button>
+                </div>
+            }
+        </div>
+
+        <!-- ── Page Content ── -->
+        <main class="main-content">
+            @RenderBody()
+        </main>
+
+        <!-- ── Footer ── -->
+        <footer class="site-footer">
+            <div class="footer-main">
+                <div class="footer-brand">
+                    <div class="footer-brand-icon">
+                        <i class="fas fa-heartbeat"></i>
+                    </div>
+                    <div class="footer-brand-text">
+                        <h6>MediCare Clinic</h6>
+                        <p>Modern healthcare platform connecting patients with trusted medical professionals. Compassionate care, advanced technology.</p>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h6>Quick Links</h6>
+                    <a asp-controller="Home" asp-action="Index"><i class="fas fa-chevron-right me-1" style="font-size:0.5rem;"></i> Dashboard</a>
+                    <a asp-controller="Doctor" asp-action="List"><i class="fas fa-chevron-right me-1" style="font-size:0.5rem;"></i> Doctors</a>
+                    <a asp-controller="Patient" asp-action="List"><i class="fas fa-chevron-right me-1" style="font-size:0.5rem;"></i> Patients</a>
+                    <a asp-controller="Appointment" asp-action="Book"><i class="fas fa-chevron-right me-1" style="font-size:0.5rem;"></i> Book Appointment</a>
+                </div>
+                <div class="footer-col">
+                    <h6>Contact</h6>
+                    <a href="#"><i class="fas fa-envelope me-2" style="font-size:0.7rem;"></i> support@medicare.com</a>
+                    <a href="#"><i class="fas fa-phone me-2" style="font-size:0.7rem;"></i> +1 (555) 123-4567</a>
+                    <a href="#"><i class="fas fa-map-marker-alt me-2" style="font-size:0.7rem;"></i> 123 Health St, Medical City</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>&copy; @DateTime.Now.Year MediCare — Clinic Management System</span>
+                <div class="footer-social">
+                    <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                    <a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                    <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                </div>
+            </div>
+        </footer>
+
+        <!-- ── Scroll to Top ── -->
+        <button class="scroll-top" id="scrollTopBtn" aria-label="Scroll to top">
+            <i class="fas fa-arrow-up"></i>
+        </button>
+    </div>
+}
+
+<!-- Scripts -->
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

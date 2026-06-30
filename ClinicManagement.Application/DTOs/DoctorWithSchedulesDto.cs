@@ -8,9 +8,10 @@ namespace ClinicManagement.Application.DTOs
 {
     public class DoctorWithSchedulesDto
     {
-        public int Id { get; set; }
+        public Guid Id { get; set; }
         public string Name { get; set; } = string.Empty;
-        public string Specialty { get; set; } = string.Empty;
+        public Guid SpecializationId { get; set; }
+        public string SpecializationName { get; set; } = string.Empty;
         public List<DoctorScheduleDto> Schedules { get; set; } = new();
     }
 }

@@ -1,0 +1,165 @@
+@model IEnumerable<ClinicManagement.Application.DTOs.MedicalRecordDto>
+
+@{
+    ViewData["Title"] = "Medical Records";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="page-header bg-gradient-info text-white rounded-3 p-5">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-4 fw-bold mb-2">
+                            <i class="fas fa-notes-medical me-3"></i>Medical Records
+                        </h1>
+                        <p class="lead mb-0">View and manage patient medical records</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        @if (User.IsInRole("Admin") || User.IsInRole("Doctor"))
+                        {
+                            <a asp-action="Create" class="btn btn-light btn-lg">
+                                <i class="fas fa-plus-circle me-2"></i>New Record
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg text-center py-5">
+                    <div class="card-body">
+                        <i class="fas fa-notes-medical fa-4x text-muted mb-3"></i>
+                        <h3 class="text-light">No Medical Records Found</h3>
+                        <p class="text-muted mb-4">There are no medical records in the system yet.</p>
+                        @if (User.IsInRole("Admin") || User.IsInRole("Doctor"))
+                        {
+                            <a asp-action="Create" class="btn btn-primary btn-lg">
+                                <i class="fas fa-plus me-2"></i>Create First Record
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-list me-2"></i>All Records
+                        </h5>
+                        <span class="badge bg-primary">@Model.Count() Total</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-striped">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Patient</th>
+                                        <th>Doctor</th>
+                                        <th>Diagnosis</th>
+                                        <th>Vitals</th>
+                                        <th>Follow-up</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var record in Model.OrderByDescending(r => r.RecordDate))
+                                    {
+                                        <tr>
+                                            <td>
+                                                <strong>@record.FormattedDate</strong>
+                                            </td>
+                                            <td>
+                                                <i class="fas fa-user me-1 text-info"></i>
+                                                @record.PatientName
+                                            </td>
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(record.DoctorName))
+                                                {
+                                                    <i class="fas fa-user-md me-1 text-success"></i>
+                                                    @record.DoctorName
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">N/A</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-info">@record.Diagnosis</span>
+                                            </td>
+                                            <td>
+                                                <small>
+                                                    <i class="fas fa-heartbeat text-danger me-1"></i>@record.HeartRate bpm
+                                                    <br>
+                                                    <i class="fas fa-tint text-danger me-1"></i>@record.BloodPressureDisplay
+                                                </small>
+                                            </td>
+                                            <td>
+                                                <span class="badge @record.FollowUpBadgeClass">
+                                                    @record.FollowUpRequired
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <a asp-action="Details" asp-route-id="@record.Id"
+                                                       class="btn btn-outline-info" title="View Details">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    @if (User.IsInRole("Admin") || User.IsInRole("Doctor"))
+                                                    {
+                                                        <a asp-action="Edit" asp-route-id="@record.Id"
+                                                           class="btn btn-outline-warning" title="Edit">
+                                                            <i class="fas fa-edit"></i>
+                                                        </a>
+                                                        <form asp-action="Delete" method="post" class="d-inline"
+                                                              onsubmit="return confirm('Delete this record? This cannot be undone.');">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="id" value="@record.Id" />
+                                                            <button type="submit" class="btn btn-outline-danger" title="Delete">
+                                                                <i class="fas fa-trash"></i>
+                                                            </button>
+                                                        </form>
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Styles {
+    <style>
+        .page-header {
+            background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%);
+        }
+        .table th {
+            border-top: none;
+            font-weight: 600;
+        }
+        .table-hover tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.03);
+        }
+        .btn-group .btn {
+            border-radius: 5px;
+            margin: 1px;
+        }
+    </style>
+}

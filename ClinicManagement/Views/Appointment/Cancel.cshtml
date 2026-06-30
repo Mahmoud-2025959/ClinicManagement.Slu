@@ -1,0 +1,90 @@
+@model ClinicManagement.Application.DTOs.CancelAppointmentDto
+@using ClinicManagement.Application.DTOs
+
+@{
+    ViewData["Title"] = "Cancel Appointment";
+    var appointment = ViewBag.Appointment as AppointmentDto;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="page-header bg-gradient-danger text-white rounded-3 p-4">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-6 fw-bold mb-2">
+                            <i class="fas fa-calendar-times me-3"></i>
+                            Cancel Appointment
+                        </h1>
+                        <p class="lead mb-0">Cancel an existing appointment</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Cancellation Confirmation
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (appointment != null)
+                    {
+                        <div class="alert alert-warning">
+                            <h6><i class="fas fa-info-circle me-2"></i>Appointment Details</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Patient:</strong> @appointment.PatientName<br>
+                                    <strong>Doctor:</strong> @appointment.DoctorName
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Date:</strong> @appointment.AppointmentDate.ToString("MMM dd, yyyy")<br>
+                                    <strong>Time:</strong> @appointment.StartTime - @appointment.EndTime
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <form asp-action="Cancel" asp-route-id="@appointment?.Id" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="form-group mb-4">
+                            <label asp-for="CancellationReason" class="form-label fw-bold">
+                                <i class="fas fa-comment me-2"></i>Cancellation Reason *
+                            </label>
+                            <textarea asp-for="CancellationReason" class="form-control" rows="4"
+                                      placeholder="Please provide a reason for cancellation..."></textarea>
+                            <span asp-validation-for="CancellationReason" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-check mb-4">
+                            <input asp-for="RefundPayment" class="form-check-input" />
+                            <label asp-for="RefundPayment" class="form-check-label">
+                                <i class="fas fa-money-bill-wave me-1"></i>Process Refund
+                            </label>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a asp-action="MyAppointments" class="btn btn-secondary me-md-2">
+                                <i class="fas fa-arrow-left me-2"></i>Back to Appointments
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-calendar-times me-2"></i>Confirm Cancellation
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

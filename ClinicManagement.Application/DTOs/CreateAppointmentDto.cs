@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ClinicManagement.Domain.Enums;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -33,7 +34,7 @@ namespace ClinicManagement.Application.DTOs
         public TimeSpan EndTime { get; set; }
 
         [Display(Name = "Appointment Type")]
-        public string? AppointmentType { get; set; }
+        public AppointmentType? AppointmentType { get; set; }
 
         [Display(Name = "Description")]
         [StringLength(500, ErrorMessage = "Description cannot exceed 500 characters")]

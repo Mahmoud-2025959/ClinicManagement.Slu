@@ -8,10 +8,10 @@ namespace ClinicManagement.Domain.Enums
 {
     public enum AppointmentStatus
     {
-        Pending = 1,
-        Confirmed = 2,
-        Completed = 3,
-        Cancelled = 4,
-        NoShow = 5
+        Scheduled = 1,
+        Completed = 2,
+        Cancelled = 3,
+        NoShow = 4,
+        Pending = 5
     }
 }

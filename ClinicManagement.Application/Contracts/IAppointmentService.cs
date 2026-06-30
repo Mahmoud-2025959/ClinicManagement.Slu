@@ -19,6 +19,7 @@ namespace ClinicManagement.Application.Contracts
         // Appointment management
         Task CancelAppointmentAsync(Guid id, ClaimsPrincipal user, string cancellationReason = "");
         Task CompleteAppointmentAsync(Guid id, ClaimsPrincipal user);
+        Task<AppointmentDto> RescheduleAppointmentAsync(Guid id, RescheduleAppointmentDto rescheduleDto, ClaimsPrincipal user);
 
         // New methods for filtering and availability
         Task<IEnumerable<AppointmentDto>> GetFilteredAppointmentsAsync(AppointmentFilterDto filter, ClaimsPrincipal user);

@@ -17,6 +17,7 @@ namespace ClinicManagement.Application.Configuration
             services.AddScoped<IAppointmentService, AppointmentService>();
             services.AddScoped<IDoctorService, DoctorService>();
             services.AddScoped<IPatientService, PatientService>();
+            services.AddScoped<IMedicalRecordService, MedicalRecordService>();
 
             return services;
         }

@@ -33,10 +33,7 @@ namespace ClinicManagement.Infrastructure.Repository
 
         public async Task<string> GenerateAccessTokenAsync(ApplicationUser user)
         {
-            Console.WriteLine($"JWT Settings: SigningKey = {_jwtSettings?.SigningKey}");
-            Console.WriteLine($"JWT Settings: Issuer = {_jwtSettings?.Issuer}");
-            Console.WriteLine($"JWT Settings: Audience = {_jwtSettings?.Audience}");
-            Console.WriteLine($"JWT Settings: Duration = {_jwtSettings?.DurationInMinutes}"); 
+      
 
 
             if (string.IsNullOrEmpty(_jwtSettings?.SigningKey))

@@ -195,7 +195,8 @@ namespace ClinicManagement.Infrastructure.Migrations
 
                     b.Property<string>("AppointmentType")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("CancellationReason")
                         .HasColumnType("nvarchar(max)");
@@ -256,7 +257,8 @@ namespace ClinicManagement.Infrastructure.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -315,10 +317,8 @@ namespace ClinicManagement.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Specialty")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<Guid>("SpecializationId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<TimeSpan>("StartTime")
                         .HasColumnType("time");
@@ -337,6 +337,8 @@ namespace ClinicManagement.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SpecializationId");
 
                     b.HasIndex("UserId");
 
@@ -379,30 +381,6 @@ namespace ClinicManagement.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("DoctorSchedules");
-                });
-
-            modelBuilder.Entity("ClinicManagement.Domain.Entities.DoctorSpecialization", b =>
-                {
-                    b.Property<Guid>("DoctorId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("SpecializationId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("DoctorId", "SpecializationId");
-
-                    b.HasIndex("SpecializationId");
-
-                    b.ToTable("DoctorSpecializations");
                 });
 
             modelBuilder.Entity("ClinicManagement.Domain.Entities.MedicalRecord", b =>
@@ -558,7 +536,7 @@ namespace ClinicManagement.Infrastructure.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("UserId")
+                    b.Property<Guid?>("UserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Weight")
@@ -784,11 +762,19 @@ namespace ClinicManagement.Infrastructure.Migrations
 
             modelBuilder.Entity("ClinicManagement.Domain.Entities.Doctor", b =>
                 {
+                    b.HasOne("ClinicManagement.Domain.Entities.Specialization", "Specialization")
+                        .WithMany("Doctors")
+                        .HasForeignKey("SpecializationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("ClinicManagement.Domain.Entities.ApplicationUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Specialization");
 
                     b.Navigation("User");
                 });
@@ -802,25 +788,6 @@ namespace ClinicManagement.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Doctor");
-                });
-
-            modelBuilder.Entity("ClinicManagement.Domain.Entities.DoctorSpecialization", b =>
-                {
-                    b.HasOne("ClinicManagement.Domain.Entities.Doctor", "Doctor")
-                        .WithMany("Specializations")
-                        .HasForeignKey("DoctorId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("ClinicManagement.Domain.Entities.Specialization", "Specialization")
-                        .WithMany("DoctorSpecializations")
-                        .HasForeignKey("SpecializationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Doctor");
-
-                    b.Navigation("Specialization");
                 });
 
             modelBuilder.Entity("ClinicManagement.Domain.Entities.MedicalRecord", b =>
@@ -853,8 +820,7 @@ namespace ClinicManagement.Infrastructure.Migrations
                     b.HasOne("ClinicManagement.Domain.Entities.ApplicationUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("User");
                 });
@@ -931,8 +897,6 @@ namespace ClinicManagement.Infrastructure.Migrations
                     b.Navigation("Appointments");
 
                     b.Navigation("Schedules");
-
-                    b.Navigation("Specializations");
                 });
 
             modelBuilder.Entity("ClinicManagement.Domain.Entities.Patient", b =>
@@ -944,7 +908,7 @@ namespace ClinicManagement.Infrastructure.Migrations
 
             modelBuilder.Entity("ClinicManagement.Domain.Entities.Specialization", b =>
                 {
-                    b.Navigation("DoctorSpecializations");
+                    b.Navigation("Doctors");
                 });
 #pragma warning restore 612, 618
         }

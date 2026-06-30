@@ -1,6 +1,7 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using ClinicManagement.Domain.Enums;
 
 namespace ClinicManagement.Domain.Entities
 {
@@ -26,7 +27,7 @@ namespace ClinicManagement.Domain.Entities
         [Required]
         public TimeSpan EndTime { get; set; }
 
-        public string AppointmentType { get; set; } = "General Checkup";
+        public AppointmentType AppointmentType { get; set; } = Enums.AppointmentType.GeneralCheckup;
 
         public string? Description { get; set; }
 
@@ -34,7 +35,7 @@ namespace ClinicManagement.Domain.Entities
 
         public string? Notes { get; set; }
 
-        public string Status { get; set; } = "Scheduled"; // Scheduled, Completed, Cancelled, NoShow
+        public AppointmentStatus Status { get; set; } = AppointmentStatus.Scheduled;
 
         public string? CancellationReason { get; set; }
 
@@ -44,7 +45,7 @@ namespace ClinicManagement.Domain.Entities
 
         public decimal Fee { get; set; }
 
-        public string PaymentStatus { get; set; } = "Pending"; // Pending, Paid, Refunded
+        public string PaymentStatus { get; set; } = "Pending";
 
         public DateTime CreatedDate { get; set; }
 
@@ -52,14 +53,12 @@ namespace ClinicManagement.Domain.Entities
 
         public string? CreatedBy { get; set; }
 
-        // Navigation properties
         public virtual Patient Patient { get; set; } = null!;
         public virtual Doctor Doctor { get; set; } = null!;
         public ICollection<MedicalRecord> MedicalRecords { get; set; } = new List<MedicalRecord>();
         public string? RescheduleReason { get; set; }
-        public string RescheduleHistory { get; set; }
+        public string RescheduleHistory { get; set; } = string.Empty;
 
-        // Business methods
         public void Cancel(string reason)
         {
             if (IsCompleted)
@@ -68,7 +67,7 @@ namespace ClinicManagement.Domain.Entities
             if (IsCancelled)
                 throw new InvalidOperationException("Appointment is already cancelled");
 
-            Status = "Cancelled";
+            Status = AppointmentStatus.Cancelled;
             IsCancelled = true;
             CancellationReason = reason;
             LastModifiedDate = DateTime.UtcNow;
@@ -82,7 +81,7 @@ namespace ClinicManagement.Domain.Entities
             if (IsCompleted)
                 throw new InvalidOperationException("Appointment is already completed");
 
-            Status = "Completed";
+            Status = AppointmentStatus.Completed;
             IsCompleted = true;
             LastModifiedDate = DateTime.UtcNow;
         }
@@ -95,7 +94,7 @@ namespace ClinicManagement.Domain.Entities
             if (IsCancelled)
                 throw new InvalidOperationException("Cannot mark cancelled appointment as no-show");
 
-            Status = "NoShow";
+            Status = AppointmentStatus.NoShow;
             LastModifiedDate = DateTime.UtcNow;
         }
 

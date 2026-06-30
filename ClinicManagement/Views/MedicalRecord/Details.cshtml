@@ -1,0 +1,292 @@
+@model ClinicManagement.Application.DTOs.MedicalRecordDto
+
+@{
+    ViewData["Title"] = "Medical Record Details";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Medical Records</a></li>
+                    <li class="breadcrumb-item active">Record Details</li>
+                </ol>
+            </nav>
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-notes-medical text-info me-2"></i>Medical Record
+                    </h2>
+                    <p class="text-muted mb-0">Record from @Model.FormattedDate</p>
+                </div>
+                <div class="btn-group">
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Back
+                    </a>
+                    @if (User.IsInRole("Admin") || User.IsInRole("Doctor"))
+                    {
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-warning">
+                            <i class="fas fa-edit me-1"></i>Edit
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Patient & Doctor Info -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Record Info
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label text-muted small mb-1">Patient</label>
+                        <p class="fw-bold h6 text-light mb-0">
+                            <i class="fas fa-user me-2 text-info"></i>@Model.PatientName
+                        </p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small mb-1">Doctor</label>
+                        <p class="fw-bold h6 text-light mb-0">
+                            @if (!string.IsNullOrEmpty(Model.DoctorName))
+                            {
+                                <i class="fas fa-user-md me-2 text-success"></i>@Model.DoctorName
+                            }
+                            else
+                            {
+                                <span class="text-muted">Not assigned</span>
+                            }
+                        </p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small mb-1">Record Date</label>
+                        <p class="fw-bold h6 text-light mb-0">
+                            <i class="fas fa-calendar me-2 text-warning"></i>@Model.FormattedDate
+                        </p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small mb-1">Created</label>
+                        <p class="fw-bold h6 text-light mb-0">
+                            <i class="fas fa-clock me-2 text-info"></i>@Model.CreatedAt.ToString("MMM dd, yyyy HH:mm")
+                        </p>
+                    </div>
+                    @if (Model.UpdatedAt.HasValue)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label text-muted small mb-1">Last Updated</label>
+                            <p class="fw-bold h6 text-light mb-0">
+                                <i class="fas fa-pen me-2 text-warning"></i>@Model.UpdatedAt.Value.ToString("MMM dd, yyyy HH:mm")
+                            </p>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card shadow-sm mt-3">
+                <div class="card-header bg-success text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-link me-2"></i>Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a asp-controller="Appointment" asp-action="Book" asp-route-patientId="@Model.PatientId"
+                           class="btn btn-primary">
+                            <i class="fas fa-calendar-plus me-1"></i>Book Appointment
+                        </a>
+                        <a asp-action="Index" asp-route-patientId="@Model.PatientId"
+                           class="btn btn-outline-info">
+                            <i class="fas fa-history me-1"></i>All Records for Patient
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Record Content -->
+        <div class="col-lg-8">
+            <!-- Diagnosis & Vitals -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-stethoscope me-2"></i>Diagnosis & Vitals
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label class="form-label text-muted small mb-1">Diagnosis</label>
+                                <p class="fw-bold h5 text-light">@Model.Diagnosis</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light rounded p-3">
+                                <h6 class="text-muted mb-3">Vital Signs</h6>
+                                <div class="mb-2">
+                                    <small class="text-muted">Temperature</small>
+                                    <p class="fw-bold h5 text-light mb-0">
+                                        <i class="fas fa-thermometer-half text-danger me-1"></i>@Model.Temperature.ToString("F1")°C
+                                    </p>
+                                </div>
+                                <div class="mb-2">
+                                    <small class="text-muted">Blood Pressure</small>
+                                    <p class="fw-bold h5 text-light mb-0">
+                                        <i class="fas fa-heartbeat text-danger me-1"></i>@Model.BloodPressureDisplay
+                                    </p>
+                                </div>
+                                <div>
+                                    <small class="text-muted">Heart Rate</small>
+                                    <p class="fw-bold h5 text-light mb-0">
+                                        <i class="fas fa-heart text-danger me-1"></i>@Model.HeartRate bpm
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Symptoms -->
+            @if (!string.IsNullOrEmpty(Model.Symptoms))
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-head-side-cough me-2"></i>Symptoms
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-light">@Model.Symptoms</p>
+                    </div>
+                </div>
+            }
+
+            <!-- Treatment -->
+            @if (!string.IsNullOrEmpty(Model.Treatment))
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-prescription me-2"></i>Treatment
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-light">@Model.Treatment</p>
+                    </div>
+                </div>
+            }
+
+            <!-- Prescription -->
+            @if (!string.IsNullOrEmpty(Model.Prescription))
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-pills me-2"></i>Prescription
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-light">@Model.Prescription</p>
+                    </div>
+                </div>
+            }
+
+            <!-- Lab & Imaging -->
+            <div class="row">
+                @if (!string.IsNullOrEmpty(Model.LabResults))
+                {
+                    <div class="col-md-6 mb-4">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-header bg-secondary text-white">
+                                <h5 class="card-title mb-0">
+                                    <i class="fas fa-flask me-2"></i>Lab Results
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="text-light">@Model.LabResults</p>
+                            </div>
+                        </div>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.ImagingResults))
+                {
+                    <div class="col-md-6 mb-4">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-header bg-secondary text-white">
+                                <h5 class="card-title mb-0">
+                                    <i class="fas fa-x-ray me-2"></i>Imaging Results
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="text-light">@Model.ImagingResults</p>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Notes -->
+            @if (!string.IsNullOrEmpty(Model.Notes))
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-dark">
+                        <h5 class="card-title mb-0 text-light">
+                            <i class="fas fa-comment me-2 text-info"></i>Notes
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-light">@Model.Notes</p>
+                    </div>
+                </div>
+            }
+
+            <!-- Follow-up -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-purple text-white" style="background: #8b5cf6;">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-calendar-check me-2"></i>Follow-up
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small mb-1">Follow-up Required</label>
+                            <p class="fw-bold h5 text-light">
+                                <span class="badge @Model.FollowUpBadgeClass">@Model.FollowUpRequired</span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small mb-1">Follow-up Date</label>
+                            <p class="fw-bold h5 text-light">
+                                @(Model.FollowUpDate.HasValue ? Model.FollowUpDate.Value.ToString("MMM dd, yyyy") : "Not scheduled")
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+        }
+        .card-header {
+            border-radius: 15px 15px 0 0 !important;
+        }
+        .bg-light {
+            background: rgba(255,255,255,0.05) !important;
+        }
+    </style>
+}

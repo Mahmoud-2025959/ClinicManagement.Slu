@@ -1,0 +1,190 @@
+@model ClinicManagement.Application.DTOs.CreateMedicalRecordDto
+
+@{
+    ViewData["Title"] = "Create Medical Record";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Medical Records</a></li>
+                    <li class="breadcrumb-item active">Create Record</li>
+                </ol>
+            </nav>
+            <h2>
+                <i class="fas fa-plus-circle text-info me-2"></i>Create Medical Record
+            </h2>
+            <p class="text-muted">Record a new medical examination</p>
+        </div>
+    </div>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="row">
+            <!-- Patient Selection -->
+            <div class="col-lg-8">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-user me-2"></i>Patient
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group mb-3">
+                            <label asp-for="PatientId" class="form-label fw-bold">Patient *</label>
+                            <select asp-for="PatientId" class="form-select" asp-items="ViewBag.Patients">
+                                <option value="">-- Select Patient --</option>
+                            </select>
+                            <span asp-validation-for="PatientId" class="text-danger"></span>
+                        </div>
+                        <div class="form-group">
+                            <label asp-for="RecordDate" class="form-label fw-bold">Record Date</label>
+                            <input asp-for="RecordDate" class="form-control" type="date" />
+                            <span asp-validation-for="RecordDate" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clinical Details -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-stethoscope me-2"></i>Clinical Details
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group mb-3">
+                            <label asp-for="Diagnosis" class="form-label fw-bold">Diagnosis *</label>
+                            <textarea asp-for="Diagnosis" class="form-control" rows="2" placeholder="Enter diagnosis..."></textarea>
+                            <span asp-validation-for="Diagnosis" class="text-danger"></span>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="Symptoms" class="form-label">Symptoms</label>
+                            <textarea asp-for="Symptoms" class="form-control" rows="3" placeholder="Describe symptoms..."></textarea>
+                            <span asp-validation-for="Symptoms" class="text-danger"></span>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="Treatment" class="form-label">Treatment</label>
+                            <textarea asp-for="Treatment" class="form-control" rows="3" placeholder="Describe treatment..."></textarea>
+                            <span asp-validation-for="Treatment" class="text-danger"></span>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="Prescription" class="form-label">Prescription</label>
+                            <textarea asp-for="Prescription" class="form-control" rows="3" placeholder="Enter prescription..."></textarea>
+                            <span asp-validation-for="Prescription" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lab & Notes -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-flask me-2"></i>Tests & Notes
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group mb-3">
+                            <label asp-for="LabResults" class="form-label">Lab Results</label>
+                            <textarea asp-for="LabResults" class="form-control" rows="3" placeholder="Enter lab results..."></textarea>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="ImagingResults" class="form-label">Imaging Results</label>
+                            <textarea asp-for="ImagingResults" class="form-control" rows="3" placeholder="Enter imaging results..."></textarea>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="Notes" class="form-label">Additional Notes</label>
+                            <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Additional notes..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar: Vitals & Follow-up -->
+            <div class="col-lg-4">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-heartbeat me-2"></i>Vital Signs
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group mb-3">
+                            <label asp-for="Temperature" class="form-label">Temperature (°C)</label>
+                            <input asp-for="Temperature" class="form-control" type="number" step="0.1" />
+                            <span asp-validation-for="Temperature" class="text-danger"></span>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label asp-for="BloodPressureSystolic" class="form-label">Systolic</label>
+                                <input asp-for="BloodPressureSystolic" class="form-control" type="number" />
+                                <span asp-validation-for="BloodPressureSystolic" class="text-danger"></span>
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="BloodPressureDiastolic" class="form-label">Diastolic</label>
+                                <input asp-for="BloodPressureDiastolic" class="form-control" type="number" />
+                                <span asp-validation-for="BloodPressureDiastolic" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="HeartRate" class="form-label">Heart Rate (bpm)</label>
+                            <input asp-for="HeartRate" class="form-control" type="number" />
+                            <span asp-validation-for="HeartRate" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header" style="background: #8b5cf6; color: white;">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-calendar-check me-2"></i>Follow-up
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group mb-3">
+                            <label asp-for="FollowUpRequired" class="form-label">Follow-up Required</label>
+                            <select asp-for="FollowUpRequired" class="form-select">
+                                <option value="No">No</option>
+                                <option value="Yes">Yes</option>
+                            </select>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="FollowUpDate" class="form-label">Follow-up Date</label>
+                            <input asp-for="FollowUpDate" class="form-control" type="date" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <button type="submit" class="btn btn-primary btn-lg w-100 mb-2">
+                            <i class="fas fa-save me-2"></i>Save Record
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary w-100">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Styles {
+    <style>
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+        }
+        .card-header {
+            border-radius: 15px 15px 0 0 !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

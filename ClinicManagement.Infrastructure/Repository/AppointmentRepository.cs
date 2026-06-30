@@ -1,5 +1,6 @@
 ﻿using ClinicManagement.Application.DTOs;
 using ClinicManagement.Domain.Entities;
+using ClinicManagement.Domain.Enums;
 using ClinicManagement.Domain.IRepository;
 using ClinicManagement.Infrastructure.DbContext;
 using Microsoft.EntityFrameworkCore;
@@ -40,39 +41,58 @@ namespace ClinicManagement.Infrastructure.Repository
         // ⬅️ method جديدة للـ Reschedule
         public async Task<Appointment> RescheduleAppointmentAsync(Guid appointmentId, DateTime newDate, TimeSpan newStartTime, TimeSpan newEndTime, string rescheduleReason)
         {
-            var appointment = await _context.Appointments
-                .Include(a => a.Patient)
-                .Include(a => a.Doctor)
-                .FirstOrDefaultAsync(a => a.Id == appointmentId);
+            using var transaction = await _context.Database.BeginTransactionAsync();
 
-            if (appointment == null)
-                throw new KeyNotFoundException("Appointment not found");
+            try
+            {
+                var appointment = await _context.Appointments
+                    .Include(a => a.Patient)
+                    .Include(a => a.Doctor)
+                    .FirstOrDefaultAsync(a => a.Id == appointmentId);
 
-            if (appointment.IsCancelled)
-                throw new InvalidOperationException("Cannot reschedule a cancelled appointment");
+                if (appointment == null)
+                    throw new KeyNotFoundException("Appointment not found");
 
-            if (appointment.IsCompleted)
-                throw new InvalidOperationException("Cannot reschedule a completed appointment");
+                if (appointment.IsCancelled)
+                    throw new InvalidOperationException("Cannot reschedule a cancelled appointment");
 
-            // حفظ البيانات القديمة للسجل
-            var oldDate = appointment.AppointmentDate;
-            var oldStartTime = appointment.StartTime;
-            var oldEndTime = appointment.EndTime;
+                if (appointment.IsCompleted)
+                    throw new InvalidOperationException("Cannot reschedule a completed appointment");
 
-            // تحديث الموعد
-            appointment.AppointmentDate = newDate;
-            appointment.StartTime = newStartTime;
-            appointment.EndTime = newEndTime;
-            appointment.RescheduleReason = rescheduleReason;
-            appointment.LastModifiedDate = DateTime.UtcNow;
+                // Double-check slot still available under transaction
+                var conflictExists = await _context.Appointments
+                    .AnyAsync(a => a.DoctorId == appointment.DoctorId
+                        && a.Id != appointmentId
+                        && a.AppointmentDate.Date == newDate.Date
+                        && a.StartTime == newStartTime
+                        && a.Status != AppointmentStatus.Cancelled);
 
-            // إضافة سجل التعديل
-            appointment.RescheduleHistory += $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] " +
-                                           $"Rescheduled from {oldDate:yyyy-MM-dd} {oldStartTime:hh\\:mm} to {newDate:yyyy-MM-dd} {newStartTime:hh\\:mm}. " +
-                                           $"Reason: {rescheduleReason}\n";
+                if (conflictExists)
+                    throw new InvalidOperationException("The requested time slot is no longer available.");
 
-            await _context.SaveChangesAsync();
-            return appointment;
+                var oldDate = appointment.AppointmentDate;
+                var oldStartTime = appointment.StartTime;
+                var oldEndTime = appointment.EndTime;
+
+                appointment.AppointmentDate = newDate;
+                appointment.StartTime = newStartTime;
+                appointment.EndTime = newEndTime;
+                appointment.RescheduleReason = rescheduleReason;
+                appointment.LastModifiedDate = DateTime.UtcNow;
+
+                appointment.RescheduleHistory += $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] " +
+                                               $"Rescheduled from {oldDate:yyyy-MM-dd} {oldStartTime:hh\\:mm} to {newDate:yyyy-MM-dd} {newStartTime:hh\\:mm}. " +
+                                               $"Reason: {rescheduleReason}\n";
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return appointment;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
     
         public async Task<IEnumerable<Appointment>> GetAppointmentsByPatientAsync(Guid patientId)
@@ -136,7 +156,7 @@ namespace ClinicManagement.Infrastructure.Repository
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
                 .Where(a => a.AppointmentDate >= today &&
-                           a.Status == "Scheduled")
+                           a.Status == AppointmentStatus.Scheduled)
                 .OrderBy(a => a.AppointmentDate)
                 .ThenBy(a => a.StartTime)
                 .Take(50) // Limit to recent 50 appointments
@@ -162,7 +182,7 @@ namespace ClinicManagement.Infrastructure.Repository
                 .AnyAsync(a => a.DoctorId == doctorId &&
                               a.AppointmentDate.Date == date.Date &&
                               a.StartTime == startTime &&
-                              (a.Status == "Scheduled" || a.Status == "Confirmed"));
+                              !a.IsCancelled);
         }
 
         public async Task<Appointment> GetAppointmentWithDetailsAsync(Guid id)
@@ -172,26 +192,43 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(p => p.User)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
-                .Include(a => a.PaymentStatus)
                 .FirstOrDefaultAsync(a => a.Id == id);
         }
 
-        public async Task<IEnumerable<Appointment>> GetAppointmentsByStatusAsync(string status)
+        public async Task<IEnumerable<Appointment>> GetAllAppointmentsWithDetailsAsync()
         {
             return await _context.Appointments
                 .Include(a => a.Patient)
                     .ThenInclude(p => p.User)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
-                .Where(a => a.Status == status)
+                .OrderByDescending(a => a.AppointmentDate)
+                .ThenBy(a => a.StartTime)
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<Appointment>> GetAppointmentsByStatusAsync(string status)
+        {
+            if (!Enum.TryParse<AppointmentStatus>(status, out var statusEnum))
+                return Enumerable.Empty<Appointment>();
+
+            return await _context.Appointments
+                .Include(a => a.Patient)
+                    .ThenInclude(p => p.User)
+                .Include(a => a.Doctor)
+                    .ThenInclude(d => d.User)
+                .Where(a => a.Status == statusEnum)
                 .OrderByDescending(a => a.AppointmentDate)
                 .ToListAsync();
         }
 
         public async Task<int> GetAppointmentCountByStatusAsync(string status)
         {
+            if (!Enum.TryParse<AppointmentStatus>(status, out var statusEnum))
+                return 0;
+
             return await _context.Appointments
-                .CountAsync(a => a.Status == status);
+                .CountAsync(a => a.Status == statusEnum);
         }
 
         public async Task<IEnumerable<Appointment>> GetFilteredAppointmentsAsync(AppointmentFilteerDto filter)
@@ -224,14 +261,15 @@ namespace ClinicManagement.Infrastructure.Repository
                 query = query.Where(a => a.PatientId == filter.PatientId.Value);
             }
 
-            if (!string.IsNullOrEmpty(filter.Status))
+            if (!string.IsNullOrEmpty(filter.Status) && Enum.TryParse<AppointmentStatus>(filter.Status, out var statusFilter))
             {
-                query = query.Where(a => a.Status == filter.Status);
+                query = query.Where(a => a.Status == statusFilter);
             }
 
-            if (!string.IsNullOrEmpty(filter.AppointmentType))
+            if (filter.AppointmentType.HasValue)
             {
-                query = query.Where(a => a.AppointmentType == filter.AppointmentType);
+                var typeVal = filter.AppointmentType.Value;
+                query = query.Where(a => a.AppointmentType == typeVal);
             }
 
             return await query
@@ -264,13 +302,13 @@ namespace ClinicManagement.Infrastructure.Repository
 
             // Appointments by type
             statistics.AppointmentsByType = appointments
-                .GroupBy(a => a.AppointmentType)
+                .GroupBy(a => a.AppointmentType.ToString())
                 .ToDictionary(g => g.Key, g => g.Count());
 
             // Appointments by status
             statistics.AppointmentsByStatus = appointments
                 .GroupBy(a => a.Status)
-                .ToDictionary(g => g.Key, g => g.Count());
+                .ToDictionary(g => g.Key.ToString(), g => g.Count());
 
             return statistics;
         }

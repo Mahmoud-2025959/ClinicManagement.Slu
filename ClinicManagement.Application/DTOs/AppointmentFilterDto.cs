@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ClinicManagement.Domain.Enums;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -27,7 +28,7 @@ namespace ClinicManagement.Application.DTOs
         public string? Status { get; set; }
 
         [Display(Name = "Appointment Type")]
-        public string? AppointmentType { get; set; }
+        public AppointmentType? AppointmentType { get; set; }
     }
 
     public class CancelAppointmentDtoo

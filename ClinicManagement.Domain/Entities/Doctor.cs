@@ -2,18 +2,18 @@
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace ClinicManagement.Domain.Entities
 {
     public class Doctor : BaseEntity
     {
         public string Name { get; set; } = string.Empty;
+
         [Required]
-        [StringLength(100)]
-        public string Specialty { get; set; } 
+        public Guid SpecializationId { get; set; }
+
+        [ForeignKey("SpecializationId")]
+        public Specialization Specialization { get; set; } = null!;
 
         [Required]
         [StringLength(50)]
@@ -39,18 +39,14 @@ namespace ClinicManagement.Domain.Entities
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
 
-  
         [Required]
         public Guid UserId { get; set; }
 
         [ForeignKey("UserId")]
         public ApplicationUser User { get; set; }
 
-
-
         // Navigation Properties
         public ICollection<Appointment> Appointments { get; set; }
-        public ICollection<DoctorSpecialization> Specializations { get; set; }
         public ICollection<DoctorSchedule> Schedules { get; set; } = new List<DoctorSchedule>();
     }
 }

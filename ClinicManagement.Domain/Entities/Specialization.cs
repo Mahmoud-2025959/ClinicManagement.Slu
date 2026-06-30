@@ -1,9 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace ClinicManagement.Domain.Entities
 {
@@ -11,7 +8,7 @@ namespace ClinicManagement.Domain.Entities
     {
         [Required]
         [StringLength(100)]
-        public string Name { get; set; } // Cardiology, Neurology, etc.
+        public string Name { get; set; }
 
         [StringLength(500)]
         public string Description { get; set; }
@@ -19,9 +16,6 @@ namespace ClinicManagement.Domain.Entities
         public bool IsActive { get; set; } = true;
 
         // Navigation Properties
-        public ICollection<DoctorSpecialization> DoctorSpecializations { get; set; }
+        public ICollection<Doctor> Doctors { get; set; }
     }
-
-    
-    
 }

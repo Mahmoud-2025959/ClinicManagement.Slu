@@ -29,8 +29,7 @@ namespace ClinicManagement.Infrastructure.Repository
 
             return await _context.Patients
                 .Include(p => p.User) // تأكد من تحميل بيانات المستخدم
-                .OrderBy(p => p.LastName)
-                .ThenBy(p => p.FirstName)
+                .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
         }
 
@@ -42,6 +41,7 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(a => a.Doctor)
                     .ThenInclude(d => d.User)
                 .Include(p => p.MedicalRecords)
+                .AsSplitQuery()
                 .FirstOrDefaultAsync(p => p.Id == id);
         }
 

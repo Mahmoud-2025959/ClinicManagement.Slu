@@ -13,7 +13,7 @@ namespace ClinicManagement.Domain.IRepository
         Task<IEnumerable<Doctor>> GetDoctorsWithUserInfoAsync();
         Task<Doctor> GetDoctorWithDetailsAsync(Guid id);
         Task<Doctor> GetDoctorWithSchedulesAsync(Guid id);
-        Task<IEnumerable<Doctor>> GetDoctorsBySpecialtyAsync(string specialty);
+        Task<IEnumerable<Doctor>> GetDoctorsBySpecialtyAsync(string specializationName);
         //Task<IEnumerable<Doctor>> GetDoctorsBySpecialtyAsync(int experience);
         Task<IEnumerable<Doctor>> GetAvailableDoctorsAsync(DateTime date, TimeSpan time);
     }
