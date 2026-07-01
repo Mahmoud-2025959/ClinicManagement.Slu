@@ -1,6 +1,6 @@
 ﻿using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.IRepository;
-using ClinicManagement.Infrastructure.Extentions;
+using ClinicManagement.Infrastructure.Extensions;
 using Microsoft.AspNetCore.Identity;
 using System;
 using System.Collections.Generic;

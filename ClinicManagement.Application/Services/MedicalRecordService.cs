@@ -1,6 +1,7 @@
 using AutoMapper;
 using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
+using ClinicManagement.Domain.Constants;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.IRepository;
 using Microsoft.Extensions.Logging;
@@ -39,7 +40,7 @@ namespace ClinicManagement.Application.Services
             {
                 var record = await _recordRepository.GetMedicalRecordWithDetailsAsync(id);
                 if (record == null)
-                    throw new KeyNotFoundException("Medical record not found.");
+                    throw new KeyNotFoundException(ExceptionMessages.MedicalRecordNotFound);
 
                 return _mapper.Map<MedicalRecordDto>(record);
             }
@@ -112,11 +113,11 @@ namespace ClinicManagement.Application.Services
             {
                 var patient = await _patientRepository.GetPatientWithDetailsAsync(dto.PatientId);
                 if (patient == null)
-                    throw new KeyNotFoundException("Patient not found.");
+                    throw new KeyNotFoundException(ExceptionMessages.PatientNotFound);
 
                 var currentUserId = GetCurrentUserId(user);
                 if (currentUserId == null)
-                    throw new UnauthorizedAccessException("User not found.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.UserNotFound);
 
                 var doctor = await _doctorRepository.GetByUserIdAsync(currentUserId.Value);
                 if (doctor != null)
@@ -145,7 +146,7 @@ namespace ClinicManagement.Application.Services
             {
                 var record = await _recordRepository.GetByIdAsync(id);
                 if (record == null)
-                    throw new KeyNotFoundException("Medical record not found.");
+                    throw new KeyNotFoundException(ExceptionMessages.MedicalRecordNotFound);
 
                 _mapper.Map(dto, record);
                 record.UpdatedAt = DateTime.UtcNow;
@@ -168,7 +169,7 @@ namespace ClinicManagement.Application.Services
             {
                 var record = await _recordRepository.GetByIdAsync(id);
                 if (record == null)
-                    throw new KeyNotFoundException("Medical record not found.");
+                    throw new KeyNotFoundException(ExceptionMessages.MedicalRecordNotFound);
 
                 _recordRepository.Remove(record);
                 await _recordRepository.SaveChangesAsync();

@@ -1,5 +1,6 @@
 using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
+using ClinicManagement.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,7 +24,7 @@ namespace ClinicManagement.Controllers
         }
 
         // GET: /MedicalRecord
-        [Authorize(Policy = "MedicalRecord.View")]
+        [Authorize(Policy = Policies.MedicalRecordView)]
         public async Task<IActionResult> Index(Guid? patientId)
         {
             try
@@ -45,13 +46,13 @@ namespace ClinicManagement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading medical records");
-                TempData["Error"] = "An error occurred while loading medical records.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading medical records.";
                 return RedirectToAction("Index", "Home");
             }
         }
 
         // GET: /MedicalRecord/Details/{id}
-        [Authorize(Policy = "MedicalRecord.View")]
+        [Authorize(Policy = Policies.MedicalRecordView)]
         public async Task<IActionResult> Details(Guid id)
         {
             try
@@ -59,7 +60,7 @@ namespace ClinicManagement.Controllers
                 var record = await _medicalRecordService.GetRecordByIdAsync(id, User);
                 if (record == null)
                 {
-                    TempData["Error"] = "Medical record not found.";
+                    TempData[TempDataKeys.Error] = MedicalRecordMessages.NotFound;
                     return RedirectToAction(nameof(Index));
                 }
 
@@ -68,13 +69,13 @@ namespace ClinicManagement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading medical record {Id}", id);
-                TempData["Error"] = "An error occurred while loading the medical record.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading the medical record.";
                 return RedirectToAction(nameof(Index));
             }
         }
 
         // GET: /MedicalRecord/Create
-        [Authorize(Policy = "MedicalRecord.Create")]
+        [Authorize(Policy = Policies.MedicalRecordCreate)]
         public async Task<IActionResult> Create(Guid? patientId)
         {
             try
@@ -101,7 +102,7 @@ namespace ClinicManagement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading create form");
-                TempData["Error"] = "An error occurred while loading the form.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading the form.";
                 return RedirectToAction(nameof(Index));
             }
         }
@@ -109,7 +110,7 @@ namespace ClinicManagement.Controllers
         // POST: /MedicalRecord/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Policy = "MedicalRecord.Create")]
+        [Authorize(Policy = Policies.MedicalRecordCreate)]
         public async Task<IActionResult> Create(CreateMedicalRecordDto dto)
         {
             try
@@ -121,20 +122,20 @@ namespace ClinicManagement.Controllers
                 }
 
                 var record = await _medicalRecordService.CreateRecordAsync(dto, User);
-                TempData["Success"] = "Medical record created successfully!";
+                TempData[TempDataKeys.Success] = MedicalRecordMessages.CreatedSuccess;
                 return RedirectToAction(nameof(Details), new { id = record.Id });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating medical record");
-                TempData["Error"] = ex.Message;
+                TempData[TempDataKeys.Error] = ex.Message;
                 ViewBag.Patients = await _patientService.GetPatientsAsSelectListAsync(User);
                 return View(dto);
             }
         }
 
         // GET: /MedicalRecord/Edit/{id}
-        [Authorize(Policy = "MedicalRecord.Edit")]
+        [Authorize(Policy = Policies.MedicalRecordEdit)]
         public async Task<IActionResult> Edit(Guid id)
         {
             try
@@ -142,7 +143,7 @@ namespace ClinicManagement.Controllers
                 var record = await _medicalRecordService.GetRecordByIdAsync(id, User);
                 if (record == null)
                 {
-                    TempData["Error"] = "Medical record not found.";
+                    TempData[TempDataKeys.Error] = MedicalRecordMessages.NotFound;
                     return RedirectToAction(nameof(Index));
                 }
 
@@ -170,7 +171,7 @@ namespace ClinicManagement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading edit form for record {Id}", id);
-                TempData["Error"] = "An error occurred while loading the edit form.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading the edit form.";
                 return RedirectToAction(nameof(Index));
             }
         }
@@ -178,7 +179,7 @@ namespace ClinicManagement.Controllers
         // POST: /MedicalRecord/Edit/{id}
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Policy = "MedicalRecord.Edit")]
+        [Authorize(Policy = Policies.MedicalRecordEdit)]
         public async Task<IActionResult> Edit(Guid id, UpdateMedicalRecordDto dto)
         {
             try
@@ -187,13 +188,13 @@ namespace ClinicManagement.Controllers
                     return View(dto);
 
                 await _medicalRecordService.UpdateRecordAsync(id, dto, User);
-                TempData["Success"] = "Medical record updated successfully!";
+                TempData[TempDataKeys.Success] = MedicalRecordMessages.UpdatedSuccess;
                 return RedirectToAction(nameof(Details), new { id });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating medical record {Id}", id);
-                TempData["Error"] = ex.Message;
+                TempData[TempDataKeys.Error] = ex.Message;
                 return View(dto);
             }
         }
@@ -201,19 +202,19 @@ namespace ClinicManagement.Controllers
         // POST: /MedicalRecord/Delete/{id}
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Policy = "MedicalRecord.Manage")]
+        [Authorize(Policy = Policies.MedicalRecordManage)]
         public async Task<IActionResult> Delete(Guid id)
         {
             try
             {
                 await _medicalRecordService.DeleteRecordAsync(id, User);
-                TempData["Success"] = "Medical record deleted successfully!";
+                TempData[TempDataKeys.Success] = MedicalRecordMessages.DeletedSuccess;
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting medical record {Id}", id);
-                TempData["Error"] = ex.Message;
+                TempData[TempDataKeys.Error] = ex.Message;
                 return RedirectToAction(nameof(Index));
             }
         }

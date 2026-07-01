@@ -1,6 +1,7 @@
 ﻿using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
 using ClinicManagement.Application.Services;
+using ClinicManagement.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -9,7 +10,7 @@ using System.Security.Claims;
 namespace ClinicManagement.Controllers
 {
 
-    [Authorize(Roles = "Admin,Doctor,Patient")]
+    [Authorize(Roles = Roles.AdminDoctorPatient)]
     public class PatientController : Controller
     {
         private readonly IPatientService _patientService;
@@ -40,7 +41,17 @@ namespace ClinicManagement.Controllers
 
                 if (patientDto == null)
                 {
-                    TempData["Warning"] = "Please create your patient profile first.";
+                    if (User.IsInRole(Roles.Admin))
+                    {
+                        TempData[TempDataKeys.Info] = PatientMessages.AdminInfo;
+                        return RedirectToAction("Index", "Home");
+                    }
+                    if (User.IsInRole(Roles.Doctor))
+                    {
+                        TempData[TempDataKeys.Info] = PatientMessages.DoctorInfo;
+                        return RedirectToAction("Profile", "Doctor");
+                    }
+                    TempData[TempDataKeys.Warning] = PatientMessages.ProfileRequired;
                     return RedirectToAction("Create");
                 }
 
@@ -56,7 +67,7 @@ namespace ClinicManagement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading patient profile");
-                TempData["Error"] = "An error occurred while loading your profile.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading your profile.";
                 return RedirectToAction("Create");
             }
         }
@@ -81,19 +92,19 @@ namespace ClinicManagement.Controllers
                         .SelectMany(v => v.Errors)
                         .Select(e => e.ErrorMessage));
                     _logger.LogWarning("Create patient validation failed: {Errors}", errors);
-                    TempData["Error"] = $"Validation errors: {errors}";
+                    TempData[TempDataKeys.Error] = $"Validation errors: {errors}";
                     return View(createPatientDto);
                 }
 
                 var patientDto = await _patientService.CreatePatientAsync(createPatientDto, User);
 
-                TempData["Success"] = "Patient profile created successfully!";
+                TempData[TempDataKeys.Success] = PatientMessages.ProfileCreated;
                 return RedirectToAction("List");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating patient profile");
-                TempData["Error"] = "An error occurred while creating profile.";
+                TempData[TempDataKeys.Error] = "An error occurred while creating profile.";
                 return View(createPatientDto);
             }
         }
@@ -107,7 +118,7 @@ namespace ClinicManagement.Controllers
                 var patientDto = await _patientService.GetCurrentPatientAsync(User);
                 if (patientDto == null)
                 {
-                    TempData["Warning"] = "Please create your patient profile first.";
+                    TempData[TempDataKeys.Warning] = PatientMessages.ProfileRequired;
                     return RedirectToAction("Create");
                 }
 
@@ -126,7 +137,7 @@ namespace ClinicManagement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading patient edit form");
-                TempData["Error"] = "An error occurred while loading edit form.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading edit form.";
                 return RedirectToAction("Profile");
             }
         }
@@ -144,20 +155,20 @@ namespace ClinicManagement.Controllers
                 var patientDto = await _patientService.GetCurrentPatientAsync(User);
                 await _patientService.UpdatePatientAsync(patientDto.Id, updatePatientDto, User);
 
-                TempData["Success"] = "Patient profile updated successfully!";
+                TempData[TempDataKeys.Success] = PatientMessages.ProfileUpdated;
                 return RedirectToAction("Profile");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating patient profile");
-                TempData["Error"] = "An error occurred while updating profile.";
+                TempData[TempDataKeys.Error] = "An error occurred while updating profile.";
                 return View(updatePatientDto);
             }
         }
 
         // GET: /Patient/List
         [HttpGet]
-        [Authorize(Roles = "Admin,Doctor")] 
+        [Authorize(Roles = Roles.AdminDoctor)] 
         public async Task<IActionResult> List()
         {
             try
@@ -168,21 +179,21 @@ namespace ClinicManagement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading patients list");
-                TempData["Error"] = "An error occurred while loading patients list.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading patients list.";
                 return View(new List<PatientDto>());
             }
         }
 
         // GET: /Patient/Search
         [HttpGet]
-        [Authorize(Roles = "Admin,Doctor")]  
+        [Authorize(Roles = Roles.AdminDoctor)]  
         public async Task<IActionResult> Search(string searchTerm)
         {
             try
             {
                 if (string.IsNullOrWhiteSpace(searchTerm))
                 {
-                    TempData["Error"] = "Please enter a search term.";
+                    TempData[TempDataKeys.Error] = PatientMessages.EnterSearchTerm;
                     return RedirectToAction("List");
                 }
 
@@ -193,14 +204,14 @@ namespace ClinicManagement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error searching patients");
-                TempData["Error"] = "An error occurred while searching patients.";
+                TempData[TempDataKeys.Error] = "An error occurred while searching patients.";
                 return RedirectToAction("List");
             }
         }
 
         // GET: /Patient/Details/{id}
         [HttpGet]
-        [Authorize(Roles = "Admin,Doctor")]  
+        [Authorize(Roles = Roles.AdminDoctor)]  
         public async Task<IActionResult> Details(Guid id)
         {
             try
@@ -213,66 +224,64 @@ namespace ClinicManagement.Controllers
             catch (KeyNotFoundException ex)
             {
                 _logger.LogWarning(ex, "Patient not found: {PatientId}", id);
-                TempData["Error"] = "Patient not found.";
+                TempData[TempDataKeys.Error] = PatientMessages.NotFound;
                 return RedirectToAction("Index");
             }
             catch (UnauthorizedAccessException ex)
             {
                 _logger.LogWarning(ex, "Unauthorized access to patient: {PatientId}", id);
-                TempData["Error"] = "You are not authorized to view this patient.";
+                TempData[TempDataKeys.Error] = PatientMessages.NotAuthorized;
                 return RedirectToAction("Index");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading patient details: {PatientId}", id);
-                TempData["Error"] = "An error occurred while loading patient details.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading patient details.";
                 return RedirectToAction("Index");
             }
         }
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin,Secretary,Patient")]
+        [Authorize(Roles = Roles.AdminSecretaryPatient)]
         public async Task<IActionResult> Book(CreateAppointmentDto createAppointmentDto)
         {
             try
             {
                 if (!ModelState.IsValid)
                 {
-                    TempData["Warning"] = "Please correct the errors in the booking form.";
+                    TempData[TempDataKeys.Warning] = "Please correct the errors in the booking form.";
                     return RedirectToAction("Book", "Appointment");
                 }
 
-                // معالجة مختلفة حسب نوع المستخدم
-                if (User.IsInRole("Admin") || User.IsInRole("Secretary"))
+                if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Secretary))
                 {
                     await HandleAdminBookingAsync(createAppointmentDto);
                 }
-                else if (User.IsInRole("Patient"))
+                else if (User.IsInRole(Roles.Patient))
                 {
                     await HandlePatientBookingAsync(createAppointmentDto);
                 }
 
                 var appointmentDto = await _appointmentService.CreateAppointmentAsync(createAppointmentDto, User);
 
-                TempData["Success"] = "Appointment booked successfully!";
+                TempData[TempDataKeys.Success] = AppointmentMessages.BookingSuccessful;
                 return RedirectToAppropriatePage();
             }
             catch (InvalidOperationException ex) when (ex.Message.Contains("Patient profile not found"))
             {
-                // تحويل المستخدم لإنشاء profile
-                TempData["BookingData"] = System.Text.Json.JsonSerializer.Serialize(createAppointmentDto);
-                TempData["Warning"] = "Please complete your patient profile before booking an appointment.";
+                TempData[TempDataKeys.BookingData] = System.Text.Json.JsonSerializer.Serialize(createAppointmentDto);
+                TempData[TempDataKeys.Warning] = "Please complete your patient profile before booking an appointment.";
                 return RedirectToAction("CreateProfile", "Patient");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error booking appointment");
-                TempData["Error"] = $"An error occurred while booking appointment: {ex.Message}";
+                TempData[TempDataKeys.Error] = $"An error occurred while booking appointment: {ex.Message}";
                 return RedirectToAction("Book", "Appointment");
             }
         }// GET: /Patient/CreateProfile
         [HttpGet]
-        [Authorize(Roles = "Admin,Patient")]
+        [Authorize(Roles = Roles.AdminPatient)]
         public async Task<IActionResult> CreateProfile()
         {
             try
@@ -281,7 +290,7 @@ namespace ClinicManagement.Controllers
                 var existingPatient = await _patientService.GetCurrentPatientAsync(User);
                 if (existingPatient != null)
                 {
-                    TempData["Info"] = "You already have a patient profile.";
+                    TempData[TempDataKeys.Info] = PatientMessages.ProfileAlreadyExists;
                     return RedirectToAction("Details", new { id = existingPatient.Id });
                 }
 
@@ -298,7 +307,7 @@ namespace ClinicManagement.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading patient profile creation form");
-                TempData["Error"] = "An error occurred while loading the form.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading the form.";
                 return RedirectToAction("Index", "Home");
             }
         }
@@ -306,7 +315,7 @@ namespace ClinicManagement.Controllers
         // POST: /Patient/CreateProfile
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = Roles.Admin)]
         public async Task<IActionResult> CreateProfile(CreatePatientDto createPatientDto)
         {
             try
@@ -318,11 +327,11 @@ namespace ClinicManagement.Controllers
 
                 var patientDto = await _patientService.CreatePatientForCurrentUserAsync(createPatientDto, User);
 
-                TempData["Success"] = "Profile created successfully! You can now book appointments.";
+                TempData[TempDataKeys.Success] = PatientMessages.ProfileCreatedBooking;
 
-                if (TempData["BookingData"] != null)
+                if (TempData[TempDataKeys.BookingData] != null)
                 {
-                    var bookingDataJson = TempData["BookingData"].ToString();
+                    var bookingDataJson = TempData[TempDataKeys.BookingData].ToString();
                     if (!string.IsNullOrEmpty(bookingDataJson))
                     {
                         var bookingData = System.Text.Json.JsonSerializer.Deserialize<CreateAppointmentDto>(bookingDataJson);
@@ -337,13 +346,13 @@ namespace ClinicManagement.Controllers
             }
             catch (InvalidOperationException ex) when (ex.Message.Contains("already exists"))
             {
-                TempData["Error"] = ex.Message;
+                TempData[TempDataKeys.Error] = ex.Message;
                 return RedirectToAction("Details");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating patient profile");
-                TempData["Error"] = $"An error occurred while creating profile: {ex.Message}";
+                TempData[TempDataKeys.Error] = $"An error occurred while creating profile: {ex.Message}";
                 return View(createPatientDto);
             }
         }
@@ -351,37 +360,37 @@ namespace ClinicManagement.Controllers
         {
             if (createAppointmentDto.PatientId == Guid.Empty)
             {
-                throw new ArgumentException("Please select a patient for the appointment.");
+                throw new ArgumentException(ExceptionMessages.SelectPatientForAppointment);
             }
         }
 
         // POST: /Patient/Delete
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = Roles.Admin)]
         public async Task<IActionResult> Delete(Guid id)
         {
             try
             {
                 await _patientService.DeletePatientAsync(id, User);
-                TempData["Success"] = "Patient deleted successfully!";
+                TempData[TempDataKeys.Success] = PatientMessages.DeletedSuccess;
             }
             catch (KeyNotFoundException)
             {
-                TempData["Error"] = "Patient not found.";
+                TempData[TempDataKeys.Error] = PatientMessages.NotFound;
             }
             catch (InvalidOperationException ex)
             {
-                TempData["Error"] = ex.Message;
+                TempData[TempDataKeys.Error] = ex.Message;
             }
             catch (UnauthorizedAccessException)
             {
-                TempData["Error"] = "You are not authorized to delete patients.";
+                TempData[TempDataKeys.Error] = "You are not authorized to delete patients.";
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting patient {PatientId}", id);
-                TempData["Error"] = "An error occurred while deleting the patient.";
+                TempData[TempDataKeys.Error] = ExceptionMessages.ErrorDeletingPatient;
             }
 
             return RedirectToAction("List");
@@ -393,7 +402,7 @@ namespace ClinicManagement.Controllers
 
             if (patientDto == null)
             {
-                throw new InvalidOperationException("Patient profile not found. Please complete your profile before booking an appointment.");
+                throw new InvalidOperationException(ExceptionMessages.PatientProfileRequiredForBooking);
             }
 
             createAppointmentDto.PatientId = patientDto.Id;
@@ -403,7 +412,7 @@ namespace ClinicManagement.Controllers
         {
             ViewBag.Doctors = await _doctorService.GetAllDoctorsAsync(User);
 
-            if (User.IsInRole("Admin") || User.IsInRole("Secretary"))
+            if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Secretary))
             {
                 ViewBag.Patients = await _patientService.GetAllPatientsAsync(User);
             }
@@ -411,7 +420,7 @@ namespace ClinicManagement.Controllers
 
         private IActionResult RedirectToAppropriatePage()
         {
-            if (User.IsInRole("Admin") || User.IsInRole("Secretary"))
+            if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Secretary))
             {
                 return RedirectToAction("Manage");
             }

@@ -1,87 +1,248 @@
+@using ClinicManagement.Application.DTOs
+@using ClinicManagement.Domain.Entities
 @{
     ViewData["Title"] = "My Profile";
+    var doctorProfile = ViewBag.DoctorProfile as DoctorDto;
+    var patientProfile = ViewBag.PatientProfile as PatientDto;
+    var appUser = ViewBag.AppUser as ApplicationUser;
 }
 
 <div class="container-fluid">
     <div class="row mb-4">
         <div class="col-12">
-            <div class="page-header bg-gradient-primary text-white rounded-3 p-5">
+            <div class="glass-card p-4">
                 <div class="row align-items-center">
-                    <div class="col-md-8">
-                        <h1 class="display-4 fw-bold mb-2">
-                            <i class="fas fa-user-circle me-3"></i>
-                            My Profile
-                        </h1>
-                        <p class="lead mb-0">Your account information</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="row justify-content-center">
-        <div class="col-lg-6">
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-white">
-                    <h5 class="card-title mb-0">
-                        <i class="fas fa-id-card me-2 text-primary"></i>Account Details
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <div class="text-center mb-4">
-                        <div class="avatar-circle bg-primary text-white mx-auto mb-3">
-                            <i class="fas fa-user fa-3x"></i>
+                    <div class="col-auto">
+                        <div class="user-avatar" style="width:64px;height:64px;font-size:1.5rem;">
+                            @(ViewBag.UserName?.ToString()?.Length >= 2 ? ViewBag.UserName.ToString().Substring(0, 2).ToUpper() : "U")
                         </div>
-                        <h4 class="fw-bold">@ViewBag.UserName</h4>
-                        <p class="text-muted">@ViewBag.UserRole</p>
                     </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-muted">
-                            <i class="fas fa-envelope me-2"></i>Email
-                        </label>
-                        <p class="form-control-plaintext">@ViewBag.UserEmail</p>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-muted">
-                            <i class="fas fa-fingerprint me-2"></i>User ID
-                        </label>
-                        <p class="form-control-plaintext text-muted small">@ViewBag.UserId</p>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-muted">
-                            <i class="fas fa-user-tag me-2"></i>Role
-                        </label>
-                        <p class="form-control-plaintext">
-                            <span class="badge bg-info fs-6">@ViewBag.UserRole</span>
+                    <div class="col">
+                        <h4 class="fw-bold mb-1">@ViewBag.UserName</h4>
+                        <p class="text-muted mb-0">
+                            <span class="badge" style="background:var(--primary-glow);color:var(--primary);border:1px solid var(--primary);">
+                                @ViewBag.UserRole
+                            </span>
                         </p>
+                        <small class="text-muted">@ViewBag.UserEmail</small>
                     </div>
-
-                    <hr />
-
-                    <div class="d-grid gap-2">
-                        <a asp-action="ChangePassword" class="btn btn-outline-primary">
-                            <i class="fas fa-key me-2"></i>Change Password
+                    <div class="col-auto">
+                        <a asp-action="ChangePassword" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-key"></i> Change Password
                         </a>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<style>
-    .avatar-circle {
-        width: 100px;
-        height: 100px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+    @if (appUser != null && doctorProfile == null && patientProfile == null)
+    {
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-id-card text-primary me-2"></i>Account Details</h5>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">First Name</label>
+                        <p class="mb-0">@appUser.firstname</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Last Name</label>
+                        <p class="mb-0">@appUser.lastname</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Email</label>
+                        <p class="mb-0">@appUser.Email</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Phone</label>
+                        <p class="mb-0">@(!string.IsNullOrEmpty(appUser.PhoneNumber) ? appUser.PhoneNumber : "—")</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Gender</label>
+                        <p class="mb-0">@appUser.Gender</p>
+                    </div>
+                    <div>
+                        <label class="form-label fw-bold text-muted small mb-1">Date of Birth</label>
+                        <p class="mb-0">@(appUser.DOB != default ? appUser.DOB.ToString("MMM dd, yyyy") : "—")</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-shield-alt text-primary me-2"></i>Security & Status</h5>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">User ID</label>
+                        <p class="mb-0 text-muted small">@ViewBag.UserId</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Role</label>
+                        <p class="mb-0">
+                            <span class="badge" style="background:var(--primary-glow);color:var(--primary);border:1px solid var(--primary);">@ViewBag.UserRole</span>
+                        </p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">National ID</label>
+                        <p class="mb-0">@(!string.IsNullOrEmpty(appUser.NationalId) ? appUser.NationalId : "—")</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Account Status</label>
+                        <p class="mb-0">
+                            @if (appUser.IsActive)
+                            {
+                                <span class="badge" style="background:var(--success-bg);color:var(--success);border:1px solid var(--success);">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge" style="background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger);">Inactive</span>
+                            }
+                        </p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Created</label>
+                        <p class="mb-0">@appUser.CreatedAt.ToString("MMM dd, yyyy")</p>
+                    </div>
+                    <div>
+                        <label class="form-label fw-bold text-muted small mb-1">Last Login</label>
+                        <p class="mb-0">@(appUser.LastLogin?.ToString("MMM dd, yyyy hh:mm tt") ?? "—")</p>
+                    </div>
+                </div>
+            </div>
+        </div>
     }
-    .page-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+
+    @if (doctorProfile != null)
+    {
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-user-md text-primary me-2"></i>Doctor Information</h5>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Full Name</label>
+                        <p class="mb-0">@doctorProfile.FullName</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Specialization</label>
+                        <p class="mb-0">@doctorProfile.SpecializationName</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">License Number</label>
+                        <p class="mb-0">@doctorProfile.LicenseNumber</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Qualifications</label>
+                        <p class="mb-0">@doctorProfile.Qualifications</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Years of Experience</label>
+                        <p class="mb-0">@doctorProfile.YearsOfExperience years</p>
+                    </div>
+                    <div>
+                        <label class="form-label fw-bold text-muted small mb-1">Consultation Fee</label>
+                        <p class="mb-0">@doctorProfile.ConsultationFee.ToString("C")</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-clock text-primary me-2"></i>Working Hours</h5>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Bio</label>
+                        <p class="mb-0">@doctorProfile.Bio</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Working Days</label>
+                        <p class="mb-0">@doctorProfile.WorkingDays</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Office Hours</label>
+                        <p class="mb-0">@doctorProfile.StartTime.ToString(@"hh\:mm") - @doctorProfile.EndTime.ToString(@"hh\:mm")</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Office Phone</label>
+                        <p class="mb-0">@doctorProfile.OfficePhone</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Office Address</label>
+                        <p class="mb-0">@doctorProfile.OfficeAddress</p>
+                    </div>
+                    <div>
+                        <label class="form-label fw-bold text-muted small mb-1">Status</label>
+                        <p class="mb-0">
+                            @if (doctorProfile.IsAvailable)
+                            {
+                                <span class="badge" style="background:var(--success-bg);color:var(--success);border:1px solid var(--success);">Available</span>
+                            }
+                            else
+                            {
+                                <span class="badge" style="background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger);">Unavailable</span>
+                            }
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
     }
-</style>
+
+    @if (patientProfile != null)
+    {
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-user text-primary me-2"></i>Personal Information</h5>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Full Name</label>
+                        <p class="mb-0">@patientProfile.FirstName @patientProfile.LastName</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Email</label>
+                        <p class="mb-0">@patientProfile.Email</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Phone</label>
+                        <p class="mb-0">@patientProfile.Phone</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Date of Birth</label>
+                        <p class="mb-0">@patientProfile.DateOfBirth.ToString("MMM dd, yyyy")</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Gender</label>
+                        <p class="mb-0">@patientProfile.Gender</p>
+                    </div>
+                    <div>
+                        <label class="form-label fw-bold text-muted small mb-1">Address</label>
+                        <p class="mb-0">@(!string.IsNullOrEmpty(patientProfile.Address) ? patientProfile.Address : "—")</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-notes-medical text-primary me-2"></i>Medical Information</h5>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Blood Type</label>
+                        <p class="mb-0">@patientProfile.BloodType</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Height / Weight</label>
+                        <p class="mb-0">@patientProfile.Height cm / @patientProfile.Weight kg</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Allergies</label>
+                        <p class="mb-0">@(!string.IsNullOrEmpty(patientProfile.Allergies) ? patientProfile.Allergies : "None")</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Medical History</label>
+                        <p class="mb-0">@(!string.IsNullOrEmpty(patientProfile.MedicalHistory) ? patientProfile.MedicalHistory : "—")</p>
+                    </div>
+                    <div>
+                        <label class="form-label fw-bold text-muted small mb-1">Insurance</label>
+                        <p class="mb-0">
+                            @(!string.IsNullOrEmpty(patientProfile.InsuranceProvider) ? $"{patientProfile.InsuranceProvider} ({patientProfile.InsurancePolicyNumber})" : "—")
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

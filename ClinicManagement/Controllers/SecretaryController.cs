@@ -1,5 +1,6 @@
 using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
+using ClinicManagement.Domain.Constants;
 using ClinicManagement.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace ClinicManagement.Web.Controllers
 {
-    [Authorize(Roles = "Admin,Secretary")]
+    [Authorize(Roles = Roles.AdminSecretary)]
     public class SecretaryController : Controller
     {
         private readonly IAppointmentService _appointmentService;
@@ -69,7 +70,7 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading Secretary Dashboard");
-                TempData["Error"] = "An error occurred while loading the dashboard.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading the dashboard.";
                 return View(new List<AppointmentDto>());
             }
         }
@@ -93,7 +94,7 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error preparing new appointment form");
-                TempData["Error"] = "An error occurred while loading the appointment form.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading the appointment form.";
                 return RedirectToAction(nameof(Dashboard));
             }
         }
@@ -177,7 +178,7 @@ namespace ClinicManagement.Web.Controllers
                 _logger.LogInformation("Creating appointment for patient {PatientId} with doctor {DoctorId}", patientId, model.DoctorId);
                 var createdAppointment = await _appointmentService.CreateAppointmentAsync(createAppointmentDto, User);
 
-                TempData["Success"] = $"Appointment successfully scheduled! Number: {createdAppointment.AppointmentNumber}";
+                TempData[TempDataKeys.Success] = $"Appointment successfully scheduled! Number: {createdAppointment.AppointmentNumber}";
                 return RedirectToAction(nameof(AppointmentList));
             }
             catch (Exception ex)
@@ -251,7 +252,7 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading appointment list");
-                TempData["Error"] = "An error occurred while loading appointments list.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading appointments list.";
                 return View(new List<AppointmentDto>());
             }
         }
@@ -265,12 +266,12 @@ namespace ClinicManagement.Web.Controllers
             {
                 _logger.LogInformation("Secretary cancelling appointment {AppointmentId}", id);
                 await _appointmentService.CancelAppointmentAsync(id, User, reason ?? "Cancelled by Secretary");
-                TempData["Success"] = "Appointment cancelled successfully.";
+                TempData[TempDataKeys.Success] = SecretaryMessages.AppointmentCancelled;
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error cancelling appointment");
-                TempData["Error"] = $"Error cancelling appointment: {ex.Message}";
+                TempData[TempDataKeys.Error] = $"Error cancelling appointment: {ex.Message}";
             }
 
             return RedirectToAction(nameof(AppointmentList));

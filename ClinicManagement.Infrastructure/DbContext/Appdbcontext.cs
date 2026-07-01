@@ -123,6 +123,30 @@ namespace ClinicManagement.Infrastructure.DbContext
             modelBuilder.Entity<Appointment>()
                 .HasIndex(a => new { a.PatientId, a.AppointmentDate });
 
+            modelBuilder.Entity<Appointment>()
+                .HasIndex(a => a.Status);
+
+            modelBuilder.Entity<Appointment>()
+                .HasIndex(a => a.IsCancelled);
+
+            modelBuilder.Entity<Appointment>()
+                .HasIndex(a => a.IsCompleted);
+
+            modelBuilder.Entity<Appointment>()
+                .HasIndex(a => a.AppointmentDate);
+
+            modelBuilder.Entity<Patient>()
+                .HasIndex(p => p.UserId);
+
+            modelBuilder.Entity<Doctor>()
+                .HasIndex(d => d.UserId);
+
+            modelBuilder.Entity<RefreshToken>()
+                .HasIndex(rt => rt.Token);
+
+            modelBuilder.Entity<RefreshToken>()
+                .HasIndex(rt => new { rt.UserId, rt.IsRevoked });
+
             // -----------------------------
             // MedicalRecord relationships
             // -----------------------------

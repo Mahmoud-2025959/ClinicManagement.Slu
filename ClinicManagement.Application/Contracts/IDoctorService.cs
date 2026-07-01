@@ -21,6 +21,6 @@ namespace ClinicManagement.Application.Contracts
         Task<IEnumerable<DoctorDto>> GetDoctorsBySpecialtyAsync(string specializationName, ClaimsPrincipal user);
         Task<IEnumerable<DoctorDto>> GetAvailableDoctorsAsync(DateTime date, TimeSpan time);
         Task<int> GetDoctorsCountAsync(ClaimsPrincipal user);
-//Task<IEnumerable<DoctorDto>> getDoctorsByyearsofex(int Experience,ClaimsPrincipal user);
+        Task<IEnumerable<SelectListItem>> GetSpecializationsSelectListAsync();
     }
 }

@@ -55,7 +55,7 @@
                                 <a asp-action="Available" class="btn btn-success btn-lg">
                                     <i class="fas fa-calendar-check me-2"></i>Find Available
                                 </a>
-                                @if (User.IsInRole("Admin"))
+                                @if (User.IsInRole(Roles.Admin))
                                 {
                                     <a asp-action="Create" class="btn btn-primary btn-lg">
                                         <i class="fas fa-plus me-2"></i>Add Doctor
@@ -83,7 +83,7 @@
                             <a asp-action="List" class="btn btn-primary btn-lg">
                                 <i class="fas fa-redo me-2"></i>View All Doctors
                             </a>
-                            @if (User.IsInRole("Admin"))
+                            @if (User.IsInRole(Roles.Admin))
                             {
                                 <a asp-action="Create" class="btn btn-success btn-lg">
                                     <i class="fas fa-plus me-2"></i>Add First Doctor
@@ -123,14 +123,14 @@
                                         <div class="info-item bg-light rounded p-2">
                                             <i class="fas fa-graduation-cap text-info mb-1"></i>
                                             <small class="d-block text-muted">Qualification</small>
-                                            <strong class="text-dark">@doctor.Qualifications</strong>
+                                            <strong>@doctor.Qualifications</strong>
                                         </div>
                                     </div>
                                     <div class="col-6">
                                         <div class="info-item bg-light rounded p-2">
                                             <i class="fas fa-briefcase text-warning mb-1"></i>
                                             <small class="d-block text-muted">Experience</small>
-                                            <strong class="text-dark">@doctor.YearsOfExperience yrs</strong>
+                                            <strong>@doctor.YearsOfExperience yrs</strong>
                                         </div>
                                     </div>
                                 </div>
@@ -165,7 +165,7 @@
                                     </a>
                                 </div>
                                 <div class="col-4">
-                                    @if (User.IsInRole("Patient"))
+                                    @if (User.IsInRole(Roles.Patient))
                                     {
                                         @if (doctor.IsAvailable)
                                         {
@@ -190,7 +190,7 @@
                                     }
                                 </div>
                                 <div class="col-4">
-                                    @if (User.IsInRole("Admin"))
+                                    @if (User.IsInRole(Roles.Admin))
                                     {
                                         <div class="dropdown">
                                             <button class="btn btn-outline-secondary btn-sm w-100 dropdown-toggle"
@@ -211,7 +211,7 @@
                                             </ul>
                                         </div>
                                     }
-                                    else if (User.IsInRole("Doctor"))
+                                    else if (User.IsInRole(Roles.Doctor))
                                     {
                                         <a asp-action="Edit" asp-route-id="@doctor.Id"
                                            class="btn btn-outline-warning btn-sm w-100">

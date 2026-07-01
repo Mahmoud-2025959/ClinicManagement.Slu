@@ -31,14 +31,6 @@ namespace ClinicManagement.Application.DTOs
         public AppointmentType? AppointmentType { get; set; }
     }
 
-    public class CancelAppointmentDtoo
-    {
-        [Required(ErrorMessage = "Cancellation reason is required")]
-        [Display(Name = "Cancellation Reason")]
-        [StringLength(500, ErrorMessage = "Reason cannot exceed 500 characters")]
-        public string CancellationReason { get; set; } = string.Empty;
-    }
-
     public class AppointmentSlotDto
     {
         public Guid DoctorId { get; set; }

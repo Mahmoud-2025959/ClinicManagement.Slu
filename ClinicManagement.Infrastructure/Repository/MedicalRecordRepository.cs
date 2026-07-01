@@ -26,6 +26,7 @@ namespace ClinicManagement.Infrastructure.Repository
                 .Include(m => m.Doctor)
                     .ThenInclude(d => d.User)
                 .Include(m => m.Appointment)
+                .AsSplitQuery()
                 .Where(m => m.PatientId == patientId)
                 .OrderByDescending(m => m.RecordDate)
                 .ToListAsync();
@@ -38,6 +39,7 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(p => p.User)
                 .Include(m => m.Doctor)
                     .ThenInclude(d => d.User)
+                .AsSplitQuery()
                 .Where(m => m.DoctorId == doctorId)
                 .OrderByDescending(m => m.RecordDate)
                 .ToListAsync();
@@ -51,6 +53,7 @@ namespace ClinicManagement.Infrastructure.Repository
                 .Include(m => m.Doctor)
                     .ThenInclude(d => d.User)
                 .Include(m => m.Appointment)
+                .AsSplitQuery()
                 .FirstOrDefaultAsync(m => m.Id == id);
         }
 
@@ -61,6 +64,7 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(p => p.User)
                 .Include(m => m.Doctor)
                     .ThenInclude(d => d.User)
+                .AsSplitQuery()
                 .Where(m => m.PatientId == patientId &&
                            m.RecordDate >= startDate &&
                            m.RecordDate <= endDate)

@@ -1,6 +1,7 @@
 using AutoMapper;
 using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
+using ClinicManagement.Domain.Constants;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Enums;
 using ClinicManagement.Domain.IRepository;
@@ -47,30 +48,30 @@ namespace ClinicManagement.Application.Services
 
                 var currentUser = await _userManager.GetUserAsync(user);
                 if (currentUser == null)
-                    throw new UnauthorizedAccessException("User not authenticated");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NotAuthenticatedShort);
 
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
-                var currentUserRole = currentUserRoles.FirstOrDefault() ?? "Patient";
+                var currentUserRole = currentUserRoles.FirstOrDefault() ?? Roles.Patient;
 
-                if (currentUserRole == "Patient")
+                if (currentUserRole == Roles.Patient)
                 {
                     var patient = await _patientRepository.GetByUserIdAsync(currentUser.Id);
                     if (patient == null)
                     {
                         _logger.LogWarning("Patient profile not found for user ID: {UserId}", currentUser.Id);
-                        throw new KeyNotFoundException("Patient profile not found. Please complete your profile first.");
+                        throw new KeyNotFoundException(ExceptionMessages.PatientProfileRequired);
                     }
 
                     if (createAppointmentDto.PatientId != patient.Id)
                     {
                         _logger.LogWarning("Patient {PatientId} attempted to book appointment for another patient {TargetPatientId}",
                             patient.Id, createAppointmentDto.PatientId);
-                        throw new UnauthorizedAccessException("You can only book appointments for yourself.");
+                        throw new UnauthorizedAccessException(ExceptionMessages.BookOwnAppointment);
                     }
                 }
-                else if (currentUserRole != "Admin" && currentUserRole != "Secretary")
+                else if (currentUserRole != Roles.Admin && currentUserRole != Roles.Secretary)
                 {
-                    throw new UnauthorizedAccessException("You don't have permission to create appointments.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NoAppointmentPermission);
                 }
 
                 var doctor = await _doctorRepository.GetByIdAsync(createAppointmentDto.DoctorId);
@@ -97,17 +98,17 @@ namespace ClinicManagement.Application.Services
                 {
                     _logger.LogWarning("Time slot not available for doctor {DoctorId} on {Date} at {StartTime}",
                         createAppointmentDto.DoctorId, createAppointmentDto.AppointmentDate, createAppointmentDto.StartTime);
-                    throw new InvalidOperationException("This time slot is not available. Please choose another time.");
+                    throw new InvalidOperationException(ExceptionMessages.SlotNotAvailable);
                 }
 
                 if (createAppointmentDto.AppointmentDate.Date < DateTime.Today)
                 {
-                    throw new ArgumentException("Appointment date cannot be in the past.");
+                    throw new ArgumentException(ExceptionMessages.DateNotInPast);
                 }
 
                 if (createAppointmentDto.StartTime >= createAppointmentDto.EndTime)
                 {
-                    throw new ArgumentException("End time must be after start time.");
+                    throw new ArgumentException(ExceptionMessages.EndAfterStart);
                 }
 
                 var appointmentNumber = GenerateAppointmentNumber();
@@ -167,7 +168,7 @@ namespace ClinicManagement.Application.Services
             {
                 _logger.LogError(ex, "Error creating appointment for Patient {PatientId} with Doctor {DoctorId}",
                     createAppointmentDto.PatientId, createAppointmentDto.DoctorId);
-                throw new ApplicationException("An error occurred while creating appointment. Please try again.");
+                throw new ApplicationException(ExceptionMessages.ErrorCreatingAppointment);
             }
         }
 
@@ -185,12 +186,12 @@ namespace ClinicManagement.Application.Services
 
                 var currentUser = await _userManager.GetUserAsync(user);
                 if (currentUser == null)
-                    throw new UnauthorizedAccessException("User not authenticated");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NotAuthenticatedShort);
 
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
-                if (!currentUserRoles.Any(r => r == "Admin" || r == "Secretary"))
+                if (!currentUserRoles.Any(r => r == Roles.Admin || r == Roles.Secretary))
                 {
-                    throw new UnauthorizedAccessException("You don't have permission to update appointments.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NoUpdatePermission);
                 }
 
                 var doctor = await _doctorRepository.GetByIdAsync(updateAppointmentDto.DoctorId);
@@ -208,12 +209,12 @@ namespace ClinicManagement.Application.Services
 
                 if (!isTimeSlotAvailable)
                 {
-                    throw new InvalidOperationException("The selected time slot is not available.");
+                    throw new InvalidOperationException(ExceptionMessages.SelectedSlotNotAvailable);
                 }
 
                 if (updateAppointmentDto.StartTime >= updateAppointmentDto.EndTime)
                 {
-                    throw new ArgumentException("End time must be after start time.");
+                    throw new ArgumentException(ExceptionMessages.EndAfterStart);
                 }
 
                 existingAppointment.DoctorId = updateAppointmentDto.DoctorId;
@@ -240,7 +241,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating appointment with ID: {AppointmentId}", id);
-                throw new ApplicationException("An error occurred while updating appointment.");
+                throw new ApplicationException(ExceptionMessages.ErrorUpdatingAppointment);
             }
         }
 
@@ -274,7 +275,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting appointment by ID: {AppointmentId}", id);
-                throw new ApplicationException("An error occurred while retrieving appointment.");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingAppointment);
             }
         }
 
@@ -284,13 +285,13 @@ namespace ClinicManagement.Application.Services
             {
                 var currentUser = await _userManager.GetUserAsync(user);
                 if (currentUser == null)
-                    throw new UnauthorizedAccessException("User not authenticated");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NotAuthenticatedShort);
 
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
 
-                if (!currentUserRoles.Any(r => r == "Admin" || r == "Secretary" || r == "Doctor"))
+                if (!currentUserRoles.Any(r => r == Roles.Admin || r == Roles.Secretary || r == Roles.Doctor))
                 {
-                    throw new UnauthorizedAccessException("You don't have permission to view all appointments.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NoViewAllPermission);
                 }
 
                 var appointments = await _appointmentRepository.GetAllAsync();
@@ -304,7 +305,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all appointments");
-                throw new ApplicationException("An error occurred while retrieving appointments.");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingAppointments);
             }
         }
 
@@ -314,26 +315,26 @@ namespace ClinicManagement.Application.Services
             {
                 var currentUser = await _userManager.GetUserAsync(user);
                 if (currentUser == null)
-                    throw new UnauthorizedAccessException("User not authenticated");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NotAuthenticatedShort);
 
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
-                var primaryRole = currentUserRoles.FirstOrDefault() ?? "Patient";
+                var primaryRole = currentUserRoles.FirstOrDefault() ?? Roles.Patient;
 
                 IEnumerable<Appointment> appointments;
 
-                if (primaryRole == "Patient")
+                if (primaryRole == Roles.Patient)
                 {
                     var patient = await _patientRepository.GetByUserIdAsync(currentUser.Id);
                     if (patient == null)
-                        throw new KeyNotFoundException("Patient profile not found.");
+                        throw new KeyNotFoundException(ExceptionMessages.PatientProfileNotFound);
 
                     appointments = await _appointmentRepository.GetAppointmentsByPatientAsync(patient.Id);
                 }
-                else if (primaryRole == "Doctor")
+                else if (primaryRole == Roles.Doctor)
                 {
                     var doctor = await _doctorRepository.GetByUserIdAsync(currentUser.Id);
                     if (doctor == null)
-                        throw new KeyNotFoundException("Doctor profile not found.");
+                        throw new KeyNotFoundException(ExceptionMessages.DoctorProfileNotFound);
 
                     appointments = await _appointmentRepository.GetAppointmentsByDoctorAsync(doctor.Id);
                 }
@@ -347,7 +348,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting current user appointments");
-                throw new ApplicationException("An error occurred while retrieving your appointments.");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingMyAppointments);
             }
         }
 
@@ -357,13 +358,13 @@ namespace ClinicManagement.Application.Services
             {
                 var currentUser = await _userManager.GetUserAsync(user);
                 if (currentUser == null)
-                    throw new UnauthorizedAccessException("User not authenticated");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NotAuthenticatedShort);
 
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
 
-                if (!currentUserRoles.Any(r => r == "Admin" || r == "Secretary" || r == "Doctor"))
+                if (!currentUserRoles.Any(r => r == Roles.Admin || r == Roles.Secretary || r == Roles.Doctor))
                 {
-                    throw new UnauthorizedAccessException("You don't have permission to view today's appointments.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NoViewTodayPermission);
                 }
 
                 var appointments = await _appointmentRepository.GetTodayAppointmentsAsync();
@@ -377,7 +378,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting today's appointments");
-                throw new ApplicationException("An error occurred while retrieving today's appointments.");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingTodayAppointments);
             }
         }
 
@@ -394,13 +395,13 @@ namespace ClinicManagement.Application.Services
                 await CheckCancelPermissionAsync(appointment, user);
 
                 if (appointment.AppointmentDate.Date < DateTime.Today.Date)
-                    throw new InvalidOperationException("Cannot cancel past appointments.");
+                    throw new InvalidOperationException(ExceptionMessages.CantCancelPast);
 
                 if (appointment.IsCancelled)
-                    throw new InvalidOperationException("Appointment is already cancelled.");
+                    throw new InvalidOperationException(ExceptionMessages.AlreadyCancelled);
 
                 if (appointment.IsCompleted)
-                    throw new InvalidOperationException("Cannot cancel completed appointments.");
+                    throw new InvalidOperationException(ExceptionMessages.CantCancelCompleted);
 
                 appointment.Cancel(cancellationReason ?? "Cancelled by user");
                 appointment.LastModifiedDate = DateTime.UtcNow;
@@ -418,7 +419,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error cancelling appointment {AppointmentId}", id);
-                throw new ApplicationException("An error occurred while cancelling appointment.");
+                throw new ApplicationException(ExceptionMessages.ErrorCancellingAppointment);
             }
         }
 
@@ -434,27 +435,27 @@ namespace ClinicManagement.Application.Services
 
                 var currentUser = await _userManager.GetUserAsync(user);
                 if (currentUser == null)
-                    throw new UnauthorizedAccessException("User not authenticated");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NotAuthenticatedShort);
 
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
-                var isAdmin = currentUserRoles.Contains("Admin");
-                var isDoctor = currentUserRoles.Contains("Doctor");
+                var isAdmin = currentUserRoles.Contains(Roles.Admin);
+                var isDoctor = currentUserRoles.Contains(Roles.Doctor);
 
                 if (!isAdmin && !isDoctor)
-                    throw new UnauthorizedAccessException("You don't have permission to complete appointments.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NoCompletePermission);
 
                 if (isDoctor)
                 {
                     var doctor = await _doctorRepository.GetByUserIdAsync(currentUser.Id);
                     if (doctor == null || appointment.DoctorId != doctor.Id)
-                        throw new UnauthorizedAccessException("You can only complete your own appointments.");
+                        throw new UnauthorizedAccessException(ExceptionMessages.CompleteOwnOnly);
                 }
 
                 if (appointment.IsCompleted)
-                    throw new InvalidOperationException("Appointment is already completed.");
+                    throw new InvalidOperationException(ExceptionMessages.AlreadyCompleted);
 
                 if (appointment.IsCancelled)
-                    throw new InvalidOperationException("Cannot complete cancelled appointments.");
+                    throw new InvalidOperationException(ExceptionMessages.CantCompleteCancelled);
 
                 appointment.Complete();
                 appointment.PaymentStatus = "Paid";
@@ -473,7 +474,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error completing appointment {AppointmentId}", id);
-                throw new ApplicationException("An error occurred while completing appointment.");
+                throw new ApplicationException(ExceptionMessages.ErrorCompletingAppointment);
             }
         }
 
@@ -492,7 +493,7 @@ namespace ClinicManagement.Application.Services
                 if (!await IsTimeSlotAvailableAsync(appointment.DoctorId,
                     rescheduleDto.NewAppointmentDate, rescheduleDto.NewStartTime, rescheduleDto.NewEndTime, id))
                 {
-                    throw new InvalidOperationException("The requested time slot is not available. Please choose a different time.");
+                    throw new InvalidOperationException(ExceptionMessages.SlotNotAvailableDifferent);
                 }
 
                 var appointmentResult = await _appointmentRepository.RescheduleAppointmentAsync(
@@ -509,7 +510,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error rescheduling appointment {AppointmentId}", id);
-                throw new ApplicationException("An error occurred while rescheduling appointment.");
+                throw new ApplicationException(ExceptionMessages.ErrorReschedulingAppointment);
             }
         }
 
@@ -523,7 +524,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error checking time slot availability");
-                throw new ApplicationException("An error occurred while checking time slot availability.");
+                throw new ApplicationException(ExceptionMessages.ErrorCheckingSlot);
             }
         }
 
@@ -531,56 +532,56 @@ namespace ClinicManagement.Application.Services
         {
             var currentUser = await _userManager.GetUserAsync(user);
             if (currentUser == null)
-                throw new UnauthorizedAccessException("User not authenticated");
+                throw new UnauthorizedAccessException(ExceptionMessages.NotAuthenticatedShort);
 
             var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
 
-            if (currentUserRoles.Any(r => r == "Admin" || r == "Secretary"))
+            if (currentUserRoles.Any(r => r == Roles.Admin || r == Roles.Secretary))
                 return;
 
-            if (currentUserRoles.Contains("Doctor"))
+            if (currentUserRoles.Contains(Roles.Doctor))
             {
                 var doctor = await _doctorRepository.GetByUserIdAsync(currentUser.Id);
                 if (doctor != null && appointment.DoctorId == doctor.Id)
                     return;
             }
 
-            if (currentUserRoles.Contains("Patient"))
+            if (currentUserRoles.Contains(Roles.Patient))
             {
                 var patient = await _patientRepository.GetByUserIdAsync(currentUser.Id);
                 if (patient != null && appointment.PatientId == patient.Id)
                     return;
             }
 
-            throw new UnauthorizedAccessException("You don't have permission to view this appointment.");
+            throw new UnauthorizedAccessException(ExceptionMessages.NoViewAppointment);
         }
 
         private async Task CheckCancelPermissionAsync(Appointment appointment, ClaimsPrincipal user)
         {
             var currentUser = await _userManager.GetUserAsync(user);
             if (currentUser == null)
-                throw new UnauthorizedAccessException("User not authenticated");
+                throw new UnauthorizedAccessException(ExceptionMessages.NotAuthenticatedShort);
 
             var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
 
-            if (currentUserRoles.Any(r => r == "Admin" || r == "Secretary"))
+            if (currentUserRoles.Any(r => r == Roles.Admin || r == Roles.Secretary))
                 return;
 
-            if (currentUserRoles.Contains("Doctor"))
+            if (currentUserRoles.Contains(Roles.Doctor))
             {
                 var doctor = await _doctorRepository.GetByUserIdAsync(currentUser.Id);
                 if (doctor != null && appointment.DoctorId == doctor.Id)
                     return;
             }
 
-            if (currentUserRoles.Contains("Patient"))
+            if (currentUserRoles.Contains(Roles.Patient))
             {
                 var patient = await _patientRepository.GetByUserIdAsync(currentUser.Id);
                 if (patient != null && appointment.PatientId == patient.Id)
                     return;
             }
 
-            throw new UnauthorizedAccessException("You don't have permission to cancel this appointment.");
+            throw new UnauthorizedAccessException(ExceptionMessages.NoCancelPermission);
         }
 
         private string GenerateAppointmentNumber()
@@ -600,7 +601,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting upcoming appointments");
-                throw new ApplicationException("An error occurred while retrieving upcoming appointments.");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingUpcoming);
             }
         }
 
@@ -610,12 +611,12 @@ namespace ClinicManagement.Application.Services
             {
                 var currentUser = await _userManager.GetUserAsync(user);
                 if (currentUser == null)
-                    throw new UnauthorizedAccessException("User not authenticated");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NotAuthenticatedShort);
 
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
-                if (!currentUserRoles.Any(r => r == "Admin" || r == "Secretary" || r == "Doctor"))
+                if (!currentUserRoles.Any(r => r == Roles.Admin || r == Roles.Secretary || r == Roles.Doctor))
                 {
-                    throw new UnauthorizedAccessException("You don't have permission to view statistics.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NoViewStatistics);
                 }
 
                 var statistics = await _appointmentRepository.GetAppointmentStatisticsAsync();
@@ -624,7 +625,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting appointment statistics");
-                throw new ApplicationException("An error occurred while retrieving appointment statistics.");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingStatistics);
             }
         }
         public async Task<IEnumerable<AppointmentDto>> GetFilteredAppointmentsAsync(AppointmentFilterDto filter, ClaimsPrincipal user)
@@ -635,16 +636,16 @@ namespace ClinicManagement.Application.Services
 
                 var currentUser = await _userManager.GetUserAsync(user);
                 if (currentUser == null)
-                    throw new UnauthorizedAccessException("User not authenticated");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NotAuthenticatedShort);
 
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
 
-                if (!currentUserRoles.Any(r => r == "Admin" || r == "Secretary" || r == "Doctor"))
+                if (!currentUserRoles.Any(r => r == Roles.Admin || r == Roles.Secretary || r == Roles.Doctor))
                 {
-                    throw new UnauthorizedAccessException("You don't have permission to filter appointments.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NoFilterPermission);
                 }
 
-                if (currentUserRoles.Contains("Doctor"))
+                if (currentUserRoles.Contains(Roles.Doctor))
                 {
                     var doctor = await _doctorRepository.GetByUserIdAsync(currentUser.Id);
                     if (doctor != null)
@@ -652,7 +653,7 @@ namespace ClinicManagement.Application.Services
                         filter.DoctorId = doctor.Id; 
                     }
                 }
-                AppointmentFilteerDto mapping = new AppointmentFilteerDto
+                AppointmentFilterDto mapping = new AppointmentFilterDto
                 {
                     StartDate = filter.StartDate,
                     EndDate = filter.EndDate,
@@ -669,7 +670,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting filtered appointments");
-                throw new ApplicationException("An error occurred while retrieving filtered appointments.");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingFilteredAppts);
             }
         }
 
@@ -709,7 +710,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error checking availability for doctor {DoctorId}", doctorId);
-                throw new ApplicationException("An error occurred while checking availability.");
+                throw new ApplicationException(ExceptionMessages.ErrorCheckingAvailability);
             }
         }
 
@@ -721,12 +722,12 @@ namespace ClinicManagement.Application.Services
 
                 var currentUser = await _userManager.GetUserAsync(user);
                 if (currentUser == null)
-                    throw new UnauthorizedAccessException("User not authenticated");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NotAuthenticatedShort);
 
                 var currentUserRoles = await _userManager.GetRolesAsync(currentUser);
-                if (!currentUserRoles.Any(r => r == "Admin" || r == "Secretary" || r == "Patient" || r == "Doctor"))
+                if (!currentUserRoles.Any(r => r == Roles.Admin || r == Roles.Secretary || r == Roles.Patient || r == Roles.Doctor))
                 {
-                    throw new UnauthorizedAccessException("You don't have permission to view available slots.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NoViewSlotsPermission);
                 }
 
                 var doctor = await _doctorRepository.GetDoctorWithSchedulesAsync(doctorId);
@@ -747,6 +748,8 @@ namespace ClinicManagement.Application.Services
                     return Enumerable.Empty<AppointmentSlotDto>();
                 }
 
+                var existingAppointments = await _appointmentRepository.GetAppointmentsByDoctorAndDateAsync(doctorId, date);
+
                 var slots = new List<AppointmentSlotDto>();
                 var startTime = schedule.StartTime;
                 var endTime = schedule.EndTime;
@@ -756,7 +759,10 @@ namespace ClinicManagement.Application.Services
                 {
                     var slotEnd = time.Add(slotDuration);
 
-                    var isAvailable = await IsTimeSlotAvailableAsync(doctorId, date, time, slotEnd);
+                    var bookedAppointment = existingAppointments.FirstOrDefault(a =>
+                        (time >= a.StartTime && time < a.EndTime) ||
+                        (slotEnd > a.StartTime && slotEnd <= a.EndTime) ||
+                        (time <= a.StartTime && slotEnd >= a.EndTime));
 
                     slots.Add(new AppointmentSlotDto
                     {
@@ -765,9 +771,11 @@ namespace ClinicManagement.Application.Services
                         Date = date,
                         StartTime = time,
                         EndTime = slotEnd,
-                        IsAvailable = isAvailable,
-                        BookedAppointmentId = null,
-                        BookedPatientName = null
+                        IsAvailable = bookedAppointment == null,
+                        BookedAppointmentId = bookedAppointment?.Id,
+                        BookedPatientName = bookedAppointment?.Patient?.User != null
+                            ? $"{bookedAppointment.Patient.User.firstname} {bookedAppointment.Patient.User.lastname}"
+                            : null
                     });
                 }
 
@@ -777,7 +785,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting available slots for doctor {DoctorId}", doctorId);
-                throw new ApplicationException("An error occurred while retrieving available time slots.");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingAvailableSlots);
             }
         }
 

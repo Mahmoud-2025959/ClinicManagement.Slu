@@ -1,5 +1,6 @@
 using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
+using ClinicManagement.Domain.Constants;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -31,7 +32,7 @@ namespace ClinicManagement.Web.Controllers
 
         // GET: /Appointment/MyAppointments
         [HttpGet]
-        [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
+        [Authorize(Roles = Roles.AdminSecretaryDoctorPatient)]
         public async Task<IActionResult> MyAppointments()
         {
             try
@@ -43,14 +44,14 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading user appointments");
-                TempData["Error"] = "An error occurred while loading your appointments.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading your appointments.";
                 return View(new List<AppointmentDto>());
             }
         }
 
         // GET: /Appointment/Book
         [HttpGet]
-        [Authorize(Roles = "Admin,Secretary,Patient")]
+        [Authorize(Roles = Roles.AdminSecretaryPatient)]
         public async Task<IActionResult> Book(Guid? doctorId, Guid? patientId)
         {
             try
@@ -64,12 +65,12 @@ namespace ClinicManagement.Web.Controllers
                 };
 
                 // For Patients: auto-fill their PatientId
-                if (User.IsInRole("Patient"))
+                if (User.IsInRole(Roles.Patient))
                 {
                     var patientDto = await _patientService.GetCurrentPatientAsync(User);
                     if (patientDto == null)
                     {
-                        TempData["Warning"] = "Please complete your patient profile before booking an appointment.";
+                        TempData[TempDataKeys.Warning] = AppointmentMessages.PatientProfileRequired;
                         return RedirectToAction("Create", "Patient");
                     }
                     viewModel.PatientId = patientDto.Id;
@@ -79,7 +80,7 @@ namespace ClinicManagement.Web.Controllers
                 }
 
                 // For Admin/Secretary: pre-select PatientId from query-string
-                if (patientId.HasValue && (User.IsInRole("Admin") || User.IsInRole("Secretary")))
+                if (patientId.HasValue && (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Secretary)))
                 {
                     viewModel.PatientId = patientId.Value;
                 }
@@ -101,7 +102,7 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading booking form");
-                TempData["Error"] = "An error occurred while loading booking form.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading booking form.";
                 return RedirectToAction("List", "Doctor");
             }
         }
@@ -109,7 +110,7 @@ namespace ClinicManagement.Web.Controllers
         // POST: /Appointment/Book
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin,Secretary,Patient")]
+        [Authorize(Roles = Roles.AdminSecretaryPatient)]
         public async Task<IActionResult> Book(BookAppointmentViewModel createAppointmentDto)
         {
             try
@@ -122,7 +123,7 @@ namespace ClinicManagement.Web.Controllers
                 }
 
                 // Auto-fill PatientId for Patients
-                if (User.IsInRole("Patient") && createAppointmentDto.PatientId == Guid.Empty)
+                if (User.IsInRole(Roles.Patient) && createAppointmentDto.PatientId == Guid.Empty)
                 {
                     var currentPatient = await _patientService.GetCurrentPatientAsync(User);
                     if (currentPatient != null)
@@ -131,7 +132,7 @@ namespace ClinicManagement.Web.Controllers
                     }
                     else
                     {
-                        TempData["Error"] = "Please complete your patient profile first.";
+                        TempData[TempDataKeys.Error] = PatientMessages.ProfileRequired;
                         return RedirectToAction("Create", "Patient");
                     }
                 }
@@ -139,14 +140,14 @@ namespace ClinicManagement.Web.Controllers
                 // Validate required fields
                 if (createAppointmentDto.PatientId == Guid.Empty)
                 {
-                    ModelState.AddModelError("PatientId", "Please select a patient.");
+                    ModelState.AddModelError("PatientId", AppointmentMessages.SelectPatient);
                     await LoadBookingFormDataAsync();
                     return View(createAppointmentDto);
                 }
 
                 if (createAppointmentDto.DoctorId == Guid.Empty)
                 {
-                    ModelState.AddModelError("DoctorId", "Please select a doctor.");
+                    ModelState.AddModelError("DoctorId", AppointmentMessages.SelectDoctor);
                     await LoadBookingFormDataAsync();
                     return View(createAppointmentDto);
                 }
@@ -154,7 +155,7 @@ namespace ClinicManagement.Web.Controllers
                 // Validate date and time
                 if (createAppointmentDto.AppointmentDate < DateTime.Today)
                 {
-                    ModelState.AddModelError("AppointmentDate", "Appointment date cannot be in the past.");
+                    ModelState.AddModelError("AppointmentDate", AppointmentMessages.DateNotInPast);
                     await LoadBookingFormDataAsync();
                     return View(createAppointmentDto);
                 }
@@ -175,7 +176,7 @@ namespace ClinicManagement.Web.Controllers
 
                 if (!isAvailable)
                 {
-                    ModelState.AddModelError(string.Empty, "This time slot is not available. Please choose another time.");
+                    ModelState.AddModelError(string.Empty, AppointmentMessages.SlotNotAvailable);
                     await LoadBookingFormDataAsync();
                     return View(createAppointmentDto);
                 }
@@ -199,7 +200,7 @@ namespace ClinicManagement.Web.Controllers
                 var patient = await _patientService.GetPatientByIdAsync(createAppointmentDto.PatientId, User);
                 var doctor = await _doctorService.GetDoctorByIdAsync(createAppointmentDto.DoctorId, User);
 
-                TempData["Success"] = $"Appointment booked successfully! " +
+                TempData[TempDataKeys.Success] = $"Appointment booked successfully! " +
                     $"Appointment #: {appointmentDto.AppointmentNumber}, " +
                     $"Date: {appointmentDto.AppointmentDate:dd/MM/yyyy}, " +
                     $"Time: {appointmentDto.StartTime:hh\\:mm} - {appointmentDto.EndTime:hh\\:mm}";
@@ -212,10 +213,10 @@ namespace ClinicManagement.Web.Controllers
 
                 // User-friendly error messages
                 var errorMessage = ex.Message.Contains("conflict", StringComparison.OrdinalIgnoreCase)
-                    ? "This appointment time conflicts with an existing appointment. Please choose another time."
+                    ? AppointmentMessages.ConflictSlot
                     : $"An error occurred while booking appointment: {ex.Message}";
 
-                TempData["Error"] = errorMessage;
+                TempData[TempDataKeys.Error] = errorMessage;
                 await LoadBookingFormDataAsync();
                 return View(createAppointmentDto);
             }
@@ -225,7 +226,6 @@ namespace ClinicManagement.Web.Controllers
         {
             try
             {
-                // تحميل الأطباء وتحويلهم إلى SelectListItem
                 var doctors = await _doctorService.GetAllDoctorsAsync(User);
                 ViewBag.Doctors = doctors.Select(d => new SelectListItem
                 {
@@ -233,9 +233,8 @@ namespace ClinicManagement.Web.Controllers
                     Text = $"Dr. {d.FirstName} {d.LastName} - {d.SpecializationName}"
                 }).ToList();
 
-                if (User.IsInRole("Admin") || User.IsInRole("Secretary"))
+                if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Secretary))
                 {
-                    // تحميل المرضى وتحويلهم إلى SelectListItem
                     var patients = await _patientService.GetAllPatientsAsync(User);
                     ViewBag.Patients = patients.Select(p => new SelectListItem
                     {
@@ -243,14 +242,13 @@ namespace ClinicManagement.Web.Controllers
                         Text = $"{p.FirstName} {p.LastName} - {p.Email}"
                     }).ToList();
                 }
-                else if (User.IsInRole("Patient"))
+                else if (User.IsInRole(Roles.Patient))
                 {
                     var currentPatient = await _patientService.GetCurrentPatientAsync(User);
                     if (currentPatient != null)
                     {
                         ViewBag.CurrentPatient = currentPatient;
 
-                        // إنشاء قائمة بمريض واحد فقط (المريض الحالي)
                         ViewBag.Patients = new List<SelectListItem>
                     {
                         new SelectListItem
@@ -275,11 +273,11 @@ namespace ClinicManagement.Web.Controllers
 
         private IActionResult RedirectToAppropriatePage()
         {
-            if (User.IsInRole("Admin") || User.IsInRole("Secretary"))
+            if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Secretary))
             {
                 return RedirectToAction("Manage");
             }
-            else if (User.IsInRole("Doctor"))
+            else if (User.IsInRole(Roles.Doctor))
             {
                 return RedirectToAction("MySchedule", "Doctor");
             }
@@ -291,7 +289,7 @@ namespace ClinicManagement.Web.Controllers
 
         // GET: /Appointment/All
         [HttpGet]
-        [Authorize(Roles = "Admin,Secretary,Doctor")]
+        [Authorize(Roles = Roles.AdminSecretaryDoctor)]
         public async Task<IActionResult> All([FromQuery]  AppointmentFilterDto filter)
         {
             try
@@ -303,14 +301,14 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading all appointments");
-                TempData["Error"] = "An error occurred while loading appointments.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading appointments.";
                 return View(new List<AppointmentDto>());
             }
         }
 
         // GET: /Appointment/Cancel/{id}
         [HttpGet]
-        [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
+        [Authorize(Roles = Roles.AdminSecretaryDoctorPatient)]
         public async Task<IActionResult> Cancel(Guid id)
         {
             try
@@ -323,7 +321,7 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading cancel form");
-                TempData["Error"] = "An error occurred while loading cancellation form.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading cancellation form.";
                 return RedirectToAction("MyAppointments");
             }
         }
@@ -331,7 +329,7 @@ namespace ClinicManagement.Web.Controllers
         // POST: /Appointment/Cancel/{id}
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
+        [Authorize(Roles = Roles.AdminSecretaryDoctorPatient)]
         public async Task<IActionResult> Cancel(Guid id, CancelAppointmentDto cancelDto)
         {
             try
@@ -344,20 +342,20 @@ namespace ClinicManagement.Web.Controllers
                 }
 
                 await _appointmentService.CancelAppointmentAsync(id, User, cancelDto.CancellationReason);
-                TempData["Success"] = "Appointment cancelled successfully!";
+                TempData[TempDataKeys.Success] = AppointmentMessages.CancelledSuccess;
                 return RedirectToAction("MyAppointments");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error cancelling appointment");
-                TempData["Error"] = "An error occurred while cancelling appointment.";
+                TempData[TempDataKeys.Error] = "An error occurred while cancelling appointment.";
                 return RedirectToAction("MyAppointments");
             }
         }
 
         // GET: /Appointment/Reschedule/{id}
         [HttpGet]
-        [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
+        [Authorize(Roles = Roles.AdminSecretaryDoctorPatient)]
         public async Task<IActionResult> Reschedule(Guid id)
         {
             try
@@ -377,7 +375,7 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading reschedule form");
-                TempData["Error"] = "An error occurred while loading reschedule form.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading reschedule form.";
                 return RedirectToAction("MyAppointments");
             }
         }
@@ -385,7 +383,7 @@ namespace ClinicManagement.Web.Controllers
         // POST: /Appointment/Reschedule/{id}
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
+        [Authorize(Roles = Roles.AdminSecretaryDoctorPatient)]
         public async Task<IActionResult> Reschedule(Guid id, RescheduleAppointmentDto rescheduleDto)
         {
             try
@@ -398,13 +396,13 @@ namespace ClinicManagement.Web.Controllers
                 }
 
                 await _appointmentService.RescheduleAppointmentAsync(id, rescheduleDto, User);
-                TempData["Success"] = "Appointment rescheduled successfully!";
+                TempData[TempDataKeys.Success] = AppointmentMessages.RescheduledSuccess;
                 return RedirectToAction("MyAppointments");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error rescheduling appointment");
-                TempData["Error"] = $"An error occurred while rescheduling: {ex.Message}";
+                TempData[TempDataKeys.Error] = $"An error occurred while rescheduling: {ex.Message}";
                 return RedirectToAction("MyAppointments");
             }
         }
@@ -412,26 +410,26 @@ namespace ClinicManagement.Web.Controllers
         // POST: /Appointment/Complete/{id}
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin,Doctor")]
+        [Authorize(Roles = Roles.AdminDoctor)]
         public async Task<IActionResult> Complete(Guid id)
         {
             try
             {
                 await _appointmentService.CompleteAppointmentAsync(id, User);
-                TempData["Success"] = "Appointment completed successfully!";
+                TempData[TempDataKeys.Success] = AppointmentMessages.CompletedSuccess;
                 return RedirectToAction("MyAppointments");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error completing appointment");
-                TempData["Error"] = "An error occurred while completing appointment.";
+                TempData[TempDataKeys.Error] = "An error occurred while completing appointment.";
                 return RedirectToAction("MyAppointments");
             }
         }
 
         // GET: /Appointment/Details/{id}
         [HttpGet]
-        [Authorize(Roles = "Admin,Secretary,Doctor,Patient")]
+        [Authorize(Roles = Roles.AdminSecretaryDoctorPatient)]
         public async Task<IActionResult> Details(Guid id)
         {
             try
@@ -442,14 +440,14 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading appointment details");
-                TempData["Error"] = "An error occurred while loading appointment details.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading appointment details.";
                 return RedirectToAction("MyAppointments");
             }
         }
 
         // GET: /Appointment/Manage
         [HttpGet]
-        [Authorize(Roles = "Admin,Secretary")]
+        [Authorize(Roles = Roles.AdminSecretary)]
         public async Task<IActionResult> Manage([FromQuery] AppointmentFilterDto filter)
         {
             try
@@ -463,14 +461,14 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading appointments for management");
-                TempData["Error"] = "An error occurred while loading appointments.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading appointments.";
                 return View(new List<AppointmentDto>());
             }
         }
 
         // GET: /Appointment/Edit/{id}
         [HttpGet]
-        [Authorize(Roles = "Admin,Secretary")]
+        [Authorize(Roles = Roles.AdminSecretary)]
         public async Task<IActionResult> Edit(Guid id)
         {
             try
@@ -493,7 +491,7 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading appointment for edit");
-                TempData["Error"] = "An error occurred while loading appointment.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading appointment.";
                 return RedirectToAction("Manage");
             }
         }
@@ -501,7 +499,7 @@ namespace ClinicManagement.Web.Controllers
         // POST: /Appointment/Edit/{id}
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin,Secretary")]
+        [Authorize(Roles = Roles.AdminSecretary)]
         public async Task<IActionResult> Edit(Guid id, UpdateAppointmentDto updateAppointmentDto)
         {
             try
@@ -521,13 +519,13 @@ namespace ClinicManagement.Web.Controllers
                 }
 
                 await _appointmentService.UpdateAppointmentAsync(id, updateAppointmentDto, User);
-                TempData["Success"] = "Appointment updated successfully!";
+                TempData[TempDataKeys.Success] = AppointmentMessages.UpdatedSuccess;
                 return RedirectToAction("Manage");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating appointment");
-                TempData["Error"] = $"An error occurred while updating appointment: {ex.Message}";
+                TempData[TempDataKeys.Error] = $"An error occurred while updating appointment: {ex.Message}";
                 ViewBag.Doctors = await _doctorService.GetAllDoctorsAsync(User);
                 return View(updateAppointmentDto);
             }
@@ -535,7 +533,7 @@ namespace ClinicManagement.Web.Controllers
 
         // GET: /Appointment/Today
         [HttpGet]
-        [Authorize(Roles = "Admin,Secretary,Doctor")]
+        [Authorize(Roles = Roles.AdminSecretaryDoctor)]
         public async Task<IActionResult> Today()
         {
             try
@@ -546,14 +544,14 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading today's appointments");
-                TempData["Error"] = "An error occurred while loading today's appointments.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading today's appointments.";
                 return View(new List<AppointmentDto>());
             }
         }
 
         // GET: /Appointment/Statistics
         [HttpGet]
-        [Authorize(Roles = "Admin,Secretary,Doctor")]
+        [Authorize(Roles = Roles.AdminSecretaryDoctor)]
         public async Task<IActionResult> Statistics()
         {
             try
@@ -564,14 +562,14 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading appointment statistics");
-                TempData["Error"] = "An error occurred while loading statistics.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading statistics.";
                 return View(new AppointmentStatisticsDto());
             }
         }
 
         // GET: /Appointment/AvailableSlots
         [HttpGet]
-        [Authorize(Roles = "Admin,Secretary,Patient")]
+        [Authorize(Roles = Roles.AdminSecretaryPatient)]
         public async Task<IActionResult> AvailableSlots(Guid doctorId, DateTime date)
         {
             try
@@ -588,7 +586,7 @@ namespace ClinicManagement.Web.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading available slots");
-                TempData["Error"] = "An error occurred while loading available slots.";
+                TempData[TempDataKeys.Error] = "An error occurred while loading available slots.";
                 return View(new List<AppointmentSlotDto>());
             }
         }

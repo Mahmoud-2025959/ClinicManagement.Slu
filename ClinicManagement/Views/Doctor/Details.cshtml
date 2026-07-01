@@ -50,7 +50,7 @@
 
                     <!-- Action Buttons -->
                     <div class="col-6">
-                        @if (User.IsInRole("Patient"))
+                        @if (User.IsInRole(Roles.Patient))
                         {
                             @if (Model.IsAvailable)
                             {

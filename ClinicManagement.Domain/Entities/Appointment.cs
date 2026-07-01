@@ -1,6 +1,7 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using ClinicManagement.Domain.Constants;
 using ClinicManagement.Domain.Enums;
 
 namespace ClinicManagement.Domain.Entities
@@ -62,10 +63,10 @@ namespace ClinicManagement.Domain.Entities
         public void Cancel(string reason)
         {
             if (IsCompleted)
-                throw new InvalidOperationException("Cannot cancel a completed appointment");
+                throw new InvalidOperationException(ExceptionMessages.CantCancelCompletedEntity);
 
             if (IsCancelled)
-                throw new InvalidOperationException("Appointment is already cancelled");
+                throw new InvalidOperationException(ExceptionMessages.AlreadyCancelledEntity);
 
             Status = AppointmentStatus.Cancelled;
             IsCancelled = true;
@@ -76,10 +77,10 @@ namespace ClinicManagement.Domain.Entities
         public void Complete()
         {
             if (IsCancelled)
-                throw new InvalidOperationException("Cannot complete a cancelled appointment");
+                throw new InvalidOperationException(ExceptionMessages.CantCompleteCancelledEntity);
 
             if (IsCompleted)
-                throw new InvalidOperationException("Appointment is already completed");
+                throw new InvalidOperationException(ExceptionMessages.AlreadyCompletedEntity);
 
             Status = AppointmentStatus.Completed;
             IsCompleted = true;
@@ -89,10 +90,10 @@ namespace ClinicManagement.Domain.Entities
         public void MarkAsNoShow()
         {
             if (IsCompleted)
-                throw new InvalidOperationException("Cannot mark completed appointment as no-show");
+                throw new InvalidOperationException(ExceptionMessages.CantMarkCompletedAsNoShow);
 
             if (IsCancelled)
-                throw new InvalidOperationException("Cannot mark cancelled appointment as no-show");
+                throw new InvalidOperationException(ExceptionMessages.CantMarkCancelledAsNoShow);
 
             Status = AppointmentStatus.NoShow;
             LastModifiedDate = DateTime.UtcNow;
@@ -101,7 +102,7 @@ namespace ClinicManagement.Domain.Entities
         public void UpdatePaymentStatus(string status)
         {
             if (!new[] { "Pending", "Paid", "Refunded" }.Contains(status))
-                throw new ArgumentException("Invalid payment status");
+                throw new ArgumentException(ExceptionMessages.InvalidPaymentStatus);
 
             PaymentStatus = status;
             LastModifiedDate = DateTime.UtcNow;

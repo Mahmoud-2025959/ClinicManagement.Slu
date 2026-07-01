@@ -1,4 +1,4 @@
-﻿using ClinicManagement.Application.DTOs;
+﻿using ClinicManagement.Domain.Constants;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Enums;
 using ClinicManagement.Domain.IRepository;
@@ -38,7 +38,6 @@ namespace ClinicManagement.Infrastructure.Repository
                 (startTime <= a.StartTime && endTime >= a.EndTime));
         }
 
-        // ⬅️ method جديدة للـ Reschedule
         public async Task<Appointment> RescheduleAppointmentAsync(Guid appointmentId, DateTime newDate, TimeSpan newStartTime, TimeSpan newEndTime, string rescheduleReason)
         {
             using var transaction = await _context.Database.BeginTransactionAsync();
@@ -51,13 +50,13 @@ namespace ClinicManagement.Infrastructure.Repository
                     .FirstOrDefaultAsync(a => a.Id == appointmentId);
 
                 if (appointment == null)
-                    throw new KeyNotFoundException("Appointment not found");
+                    throw new KeyNotFoundException(ExceptionMessages.AppointmentNotFound);
 
                 if (appointment.IsCancelled)
-                    throw new InvalidOperationException("Cannot reschedule a cancelled appointment");
+                    throw new InvalidOperationException(ExceptionMessages.CantRescheduleCancelled);
 
                 if (appointment.IsCompleted)
-                    throw new InvalidOperationException("Cannot reschedule a completed appointment");
+                    throw new InvalidOperationException(ExceptionMessages.CantRescheduleCompleted);
 
                 // Double-check slot still available under transaction
                 var conflictExists = await _context.Appointments
@@ -68,7 +67,7 @@ namespace ClinicManagement.Infrastructure.Repository
                         && a.Status != AppointmentStatus.Cancelled);
 
                 if (conflictExists)
-                    throw new InvalidOperationException("The requested time slot is no longer available.");
+                    throw new InvalidOperationException(ExceptionMessages.SlotNotAvailableShort);
 
                 var oldDate = appointment.AppointmentDate;
                 var oldStartTime = appointment.StartTime;
@@ -102,6 +101,7 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(p => p.User)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
+                .AsSplitQuery()
                 .Where(a => a.PatientId == patientId)
                 .OrderByDescending(a => a.AppointmentDate)
                 .ThenBy(a => a.StartTime)
@@ -115,6 +115,7 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(p => p.User)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
+                .AsSplitQuery()
                 .Where(a => a.DoctorId == doctorId)
                 .OrderByDescending(a => a.AppointmentDate)
                 .ThenBy(a => a.StartTime)
@@ -128,6 +129,7 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(p => p.User)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
+                .AsSplitQuery()
                 .Where(a => a.AppointmentDate.Date == date.Date)
                 .OrderBy(a => a.StartTime)
                 .ToListAsync();
@@ -140,6 +142,7 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(p => p.User)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
+                .AsSplitQuery()
                 .Where(a => a.AppointmentDate.Date >= startDate.Date &&
                            a.AppointmentDate.Date <= endDate.Date)
                 .OrderBy(a => a.AppointmentDate)
@@ -155,6 +158,7 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(p => p.User)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
+                .AsSplitQuery()
                 .Where(a => a.AppointmentDate >= today &&
                            a.Status == AppointmentStatus.Scheduled)
                 .OrderBy(a => a.AppointmentDate)
@@ -171,8 +175,20 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(p => p.User)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
+                .AsSplitQuery()
                 .Where(a => a.AppointmentDate.Date == today)
                 .OrderBy(a => a.StartTime)
+                .ToListAsync();
+        }
+
+        public async Task<List<Appointment>> GetAppointmentsByDoctorAndDateAsync(Guid doctorId, DateTime date)
+        {
+            return await _context.Appointments
+                .Include(a => a.Patient).ThenInclude(p => p.User)
+                .AsSplitQuery()
+                .Where(a => a.DoctorId == doctorId &&
+                           a.AppointmentDate.Date == date.Date &&
+                           !a.IsCancelled)
                 .ToListAsync();
         }
 
@@ -192,6 +208,7 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(p => p.User)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
+                .AsSplitQuery()
                 .FirstOrDefaultAsync(a => a.Id == id);
         }
 
@@ -202,6 +219,7 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(p => p.User)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
+                .AsSplitQuery()
                 .OrderByDescending(a => a.AppointmentDate)
                 .ThenBy(a => a.StartTime)
                 .ToListAsync();
@@ -217,6 +235,7 @@ namespace ClinicManagement.Infrastructure.Repository
                     .ThenInclude(p => p.User)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
+                .AsSplitQuery()
                 .Where(a => a.Status == statusEnum)
                 .OrderByDescending(a => a.AppointmentDate)
                 .ToListAsync();
@@ -231,13 +250,14 @@ namespace ClinicManagement.Infrastructure.Repository
                 .CountAsync(a => a.Status == statusEnum);
         }
 
-        public async Task<IEnumerable<Appointment>> GetFilteredAppointmentsAsync(AppointmentFilteerDto filter)
+        public async Task<IEnumerable<Appointment>> GetFilteredAppointmentsAsync(AppointmentFilterDto filter)
         {
             var query = _context.Appointments
                 .Include(a => a.Patient)
                     .ThenInclude(p => p.User)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
+                .AsSplitQuery()
                 .AsQueryable();
 
             // Apply filters
@@ -287,25 +307,27 @@ namespace ClinicManagement.Infrastructure.Repository
                 .Where(a => a.AppointmentDate >= startOfMonth && a.AppointmentDate <= endOfMonth)
                 .ToListAsync();
 
+            var totalCountTask = _context.Appointments.CountAsync();
+            var todayCountTask = _context.Appointments.CountAsync(a => a.AppointmentDate.Date == today);
+            var upcomingCountTask = _context.Appointments.CountAsync(a => a.AppointmentDate.Date > today && !a.IsCancelled);
+
+            await Task.WhenAll(totalCountTask, todayCountTask, upcomingCountTask);
+
             var statistics = new AppointmentStatisticsDto
             {
-                TotalAppointments = await _context.Appointments.CountAsync(),
-                TodayAppointments = await _context.Appointments
-                    .CountAsync(a => a.AppointmentDate.Date == today),
-                UpcomingAppointments = await _context.Appointments
-                    .CountAsync(a => a.AppointmentDate.Date > today && !a.IsCancelled),
+                TotalAppointments = totalCountTask.Result,
+                TodayAppointments = todayCountTask.Result,
+                UpcomingAppointments = upcomingCountTask.Result,
                 CompletedAppointments = appointments.Count(a => a.IsCompleted),
                 CancelledAppointments = appointments.Count(a => a.IsCancelled),
                 PendingAppointments = appointments.Count(a => !a.IsCompleted && !a.IsCancelled),
                 TotalRevenue = appointments.Where(a => a.PaymentStatus == "Paid").Sum(a => a.Fee)
             };
 
-            // Appointments by type
             statistics.AppointmentsByType = appointments
                 .GroupBy(a => a.AppointmentType.ToString())
                 .ToDictionary(g => g.Key, g => g.Count());
 
-            // Appointments by status
             statistics.AppointmentsByStatus = appointments
                 .GroupBy(a => a.Status)
                 .ToDictionary(g => g.Key.ToString(), g => g.Count());

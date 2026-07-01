@@ -31,14 +31,18 @@ namespace ClinicManagement.Application.Mapping
 
             // Doctor Mappings (consolidated — was duplicated)
             CreateMap<Doctor, DoctorDto>()
-                .ForMember(dest => dest.FirstName, opt => opt.MapFrom(src => src.User.firstname))
-                .ForMember(dest => dest.LastName, opt => opt.MapFrom(src => src.User.lastname))
-                .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.User.Email))
-                .ForMember(dest => dest.PhoneNumber, opt => opt.MapFrom(src => src.User.PhoneNumber))
+                .ForMember(dest => dest.FirstName, opt => opt.MapFrom(src =>
+                    src.User != null ? src.User.firstname : ""))
+                .ForMember(dest => dest.LastName, opt => opt.MapFrom(src =>
+                    src.User != null ? src.User.lastname : ""))
+                .ForMember(dest => dest.Email, opt => opt.MapFrom(src =>
+                    src.User != null ? src.User.Email : ""))
+                .ForMember(dest => dest.PhoneNumber, opt => opt.MapFrom(src =>
+                    src.User != null ? src.User.PhoneNumber : ""))
                 .ForMember(dest => dest.SpecializationName, opt => opt.MapFrom(src =>
                     src.Specialization != null ? src.Specialization.Name : ""))
                 .ForMember(dest => dest.FullName, opt => opt.MapFrom(src =>
-                    $"Dr. {src.User.firstname} {src.User.lastname}"));
+                    src.User != null ? $"Dr. {src.User.firstname} {src.User.lastname}" : ""));
 
             CreateMap<CreateDoctorDto, Doctor>();
             CreateMap<UpdateDoctorDto, Doctor>()

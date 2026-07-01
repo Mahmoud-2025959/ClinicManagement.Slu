@@ -7,7 +7,7 @@
     <!-- Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h2 text-dark fw-bold mb-0">Secretary Dashboard</h1>
+            <h1 class="h2 fw-bold mb-0">Secretary Dashboard</h1>
             <p class="text-muted small">Manage clinic check-ins, bookings, and patient flows.</p>
         </div>
         <div>
@@ -107,7 +107,7 @@
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-header bg-transparent border-0 p-4 pb-0 d-flex justify-content-between align-items-center">
                     <div>
-                        <h4 class="fw-bold text-dark mb-0">Upcoming Today</h4>
+                        <h4 class="fw-bold mb-0">Upcoming Today</h4>
                         <p class="text-muted small mb-0">List of patients arriving next.</p>
                     </div>
                     <a asp-action="AppointmentList" class="btn btn-light btn-sm rounded-pill px-3">View All</a>
@@ -116,10 +116,10 @@
                     @if (!Model.Any())
                     {
                         <div class="text-center py-5">
-                            <div class="p-3 bg-light rounded-circle d-inline-block mb-3 text-muted" style="width: 60px; height: 60px;">
+                            <div class="p-3 bg-light rounded-circle d-inline-block mb-3" style="width: 60px; height: 60px;">
                                 <i class="fas fa-calendar-times fa-lg mt-2"></i>
                             </div>
-                            <h5 class="text-muted fw-bold">No upcoming appointments today</h5>
+                            <h5 class="fw-bold">No upcoming appointments today</h5>
                             <p class="text-muted small">All appointments for today are completed or cancelled.</p>
                         </div>
                     }
@@ -127,7 +127,7 @@
                     {
                         <div class="table-responsive">
                             <table class="table align-middle table-hover mb-0">
-                                <thead class="table-light text-secondary text-uppercase fs-7 border-0">
+                                <thead class="text-uppercase fs-7 border-0">
                                     <tr>
                                         <th class="border-0">Time</th>
                                         <th class="border-0">Patient</th>
@@ -151,13 +151,13 @@
                                                         @app.PatientName.Substring(0, Math.Min(2, app.PatientName.Length)).ToUpper()
                                                     </div>
                                                     <div>
-                                                        <div class="fw-bold text-dark">@app.PatientName</div>
+                                                        <div class="fw-bold">@app.PatientName</div>
                                                         <small class="text-muted">ID: @app.AppointmentNumber</small>
                                                     </div>
                                                 </div>
                                             </td>
                                             <td>
-                                                <div class="fw-semibold text-dark">@app.DoctorName</div>
+                                                <div class="fw-semibold">@app.DoctorName</div>
                                                 <small class="text-muted">@app.AppointmentType</small>
                                             </td>
                                             <td>
@@ -196,37 +196,37 @@
 
         <!-- Quick Links / Shortcuts -->
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm rounded-4 bg-light h-100">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-body p-4">
-                    <h4 class="fw-bold text-dark mb-4">Quick Tasks</h4>
+                    <h4 class="fw-bold mb-4">Quick Tasks</h4>
                     
                     <div class="d-grid gap-3">
-                        <a asp-action="NewAppointment" class="btn btn-white border-0 shadow-sm text-start p-3 rounded-3 d-flex align-items-center hover-lift bg-white">
+                        <a asp-action="NewAppointment" class="btn border-0 shadow-sm text-start p-3 rounded-3 d-flex align-items-center hover-lift" style="background:var(--bg-card);border:1px solid var(--border) !important;">
                             <div class="p-3 bg-primary bg-opacity-10 text-primary rounded-3 me-3">
                                 <i class="fas fa-user-plus fa-lg"></i>
                             </div>
                             <div>
-                                <h6 class="fw-bold mb-0 text-dark">Register Walk-in & Book</h6>
+                                <h6 class="fw-bold mb-0">Register Walk-in & Book</h6>
                                 <small class="text-muted">Add patient bio and book slot instantly.</small>
                             </div>
                         </a>
 
-                        <a asp-action="AppointmentList" class="btn btn-white border-0 shadow-sm text-start p-3 rounded-3 d-flex align-items-center hover-lift bg-white">
+                        <a asp-action="AppointmentList" class="btn border-0 shadow-sm text-start p-3 rounded-3 d-flex align-items-center hover-lift" style="background:var(--bg-card);border:1px solid var(--border) !important;">
                             <div class="p-3 bg-success bg-opacity-10 text-success rounded-3 me-3">
                                 <i class="fas fa-clipboard-list fa-lg"></i>
                             </div>
                             <div>
-                                <h6 class="fw-bold mb-0 text-dark">Search Appointments</h6>
+                                <h6 class="fw-bold mb-0">Search Appointments</h6>
                                 <small class="text-muted">Filter list of all booked slots.</small>
                             </div>
                         </a>
 
-                        <a asp-controller="Doctor" asp-action="Available" class="btn btn-white border-0 shadow-sm text-start p-3 rounded-3 d-flex align-items-center hover-lift bg-white">
+                        <a asp-controller="Doctor" asp-action="Available" class="btn border-0 shadow-sm text-start p-3 rounded-3 d-flex align-items-center hover-lift" style="background:var(--bg-card);border:1px solid var(--border) !important;">
                             <div class="p-3 bg-info bg-opacity-10 text-info rounded-3 me-3">
                                 <i class="fas fa-clock fa-lg"></i>
                             </div>
                             <div>
-                                <h6 class="fw-bold mb-0 text-dark">Doctor Working Schedules</h6>
+                                <h6 class="fw-bold mb-0">Doctor Working Schedules</h6>
                                 <small class="text-muted">Check working hours and specialties.</small>
                             </div>
                         </a>

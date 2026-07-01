@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace ClinicManagement.Infrastructure.Extentions
+namespace ClinicManagement.Infrastructure.Extensions
 {
     public static class IdentityExtensions
     {

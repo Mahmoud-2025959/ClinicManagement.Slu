@@ -1,6 +1,7 @@
 using AutoMapper;
 using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
+using ClinicManagement.Domain.Constants;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.IRepository;
 using Microsoft.AspNetCore.Http;
@@ -47,10 +48,9 @@ namespace ClinicManagement.Application.Services
         {
             try
             {
-                // تحقق من authentication أولاً
                 if (user == null || user.Identity == null || !user.Identity.IsAuthenticated)
                 {
-                    throw new UnauthorizedAccessException("User is not authenticated.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.UserNotAuthenticated);
                 }
 
                 var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier) ??
@@ -63,7 +63,7 @@ namespace ClinicManagement.Application.Services
 
                     if (Guid.TryParse(userIdClaim.Value, out Guid userId))
                     {
-                        return userId; // ✅ صح
+                        return userId;
                     }
                     else
                     {
@@ -76,18 +76,17 @@ namespace ClinicManagement.Application.Services
                 if (emailClaim == null)
                 {
                     _logger.LogWarning("No email claim found");
-                    throw new UnauthorizedAccessException("User email not found in claims.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.UserEmailNotFound);
                 }
 
                 var currentUser = await _userManager.FindByEmailAsync(emailClaim.Value);
                 if (currentUser == null)
                 {
                     _logger.LogWarning("User not found for email: {Email}", emailClaim.Value);
-                    throw new UnauthorizedAccessException("User not found.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.UserNotFound);
                 }
 
-                // ✅ الصح: ترجع الـ Guid مباشر
-                return currentUser.Id; // ده صح لأن currentUser.Id بيكون Guid
+                return currentUser.Id;
             }
             catch (UnauthorizedAccessException)
             {
@@ -96,7 +95,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting current user ID");
-                throw new UnauthorizedAccessException("Error retrieving user information.");
+                throw new UnauthorizedAccessException(ExceptionMessages.ErrorRetrievingUser);
             }
         }
 
@@ -106,7 +105,7 @@ namespace ClinicManagement.Application.Services
             {
                 if (user == null || user.Identity == null || !user.Identity.IsAuthenticated)
                 {
-                    return "Patient"; // Default role for unauthenticated
+                    return Roles.Patient; // Default role for unauthenticated
                 }
 
                 // Try to get role from claims first
@@ -122,22 +121,22 @@ namespace ClinicManagement.Application.Services
                 var emailClaim = user.FindFirst(ClaimTypes.Email);
                 if (emailClaim == null)
                 {
-                    return "Patient"; // Default role
+                    return Roles.Patient; // Default role
                 }
 
                 var currentUser = await _userManager.FindByEmailAsync(emailClaim.Value);
                 if (currentUser == null)
                 {
-                    return "Patient"; // Default role
+                    return Roles.Patient; // Default role
                 }
 
                 var roles = await _userManager.GetRolesAsync(currentUser);
-                return roles.FirstOrDefault() ?? "Patient";
+                return roles.FirstOrDefault() ?? Roles.Patient;
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting current user role, returning default 'Patient' role");
-                return "Patient"; // Default role in case of error
+                return Roles.Patient; // Default role in case of error
             }
         }
         public async Task<PatientDto> CreatePatientForCurrentUserAsync(CreatePatientDto createPatientDto, ClaimsPrincipal user)
@@ -145,14 +144,13 @@ namespace ClinicManagement.Application.Services
             var userId = await GetCurrentUserIdAsync(user);
             if (userId ==null)
             {
-                throw new UnauthorizedAccessException("User not authenticated");
+                throw new UnauthorizedAccessException(ExceptionMessages.NotAuthenticatedShort);
             }
 
-            // التحقق إذا كان المستخدم لديه profile مسبقاً
             var existingPatient = await _patientRepository.GetByUserIdAsync(userId);
             if (existingPatient != null)
             {
-                throw new InvalidOperationException("Patient profile already exists");
+                throw new InvalidOperationException(ExceptionMessages.PatientProfileExists);
             }
 
             var patient = _mapper.Map<Patient>(createPatientDto);
@@ -179,9 +177,9 @@ namespace ClinicManagement.Application.Services
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
 
                 // Authorization check
-                if (currentUserRole == "Patient" && patient.UserId != currentUserId)
+                if (currentUserRole == Roles.Patient && patient.UserId != currentUserId)
                 {
-                    throw new UnauthorizedAccessException("You can only view your own patient profile");
+                    throw new UnauthorizedAccessException(ExceptionMessages.ViewOwnProfile);
                 }
 
                 return _mapper.Map<PatientDto>(patient);
@@ -199,7 +197,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting patient by ID: {PatientId}", id);
-                throw new ApplicationException("An error occurred while retrieving patient data");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingPatient);
             }
         }
 
@@ -209,7 +207,7 @@ namespace ClinicManagement.Application.Services
             {
                 if (user == null || user.Identity == null || !user.Identity.IsAuthenticated)
                 {
-                    throw new UnauthorizedAccessException("User is not authenticated.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.UserNotAuthenticated);
                 }
                 var currentUserId = await GetCurrentUserIdAsync(user);
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
@@ -217,8 +215,7 @@ namespace ClinicManagement.Application.Services
                 _logger.LogInformation("Getting current patient for user ID: {UserId} with role: {Role}",
                     currentUserId, currentUserRole);
 
-                // إذا كان Admin وليس Patient، اسمح له بالوصول ولكن كن واضحاً
-                if (currentUserRole == "Admin")
+                if (currentUserRole == Roles.Admin)
                 {
                     _logger.LogInformation("Admin user accessing patient data - may not have patient profile");
                 }
@@ -247,7 +244,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting current patient data");
-                throw new ApplicationException("An error occurred while retrieving your patient data");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingYourPatientData);
             }
         }
         public async Task<PatientDto> GetOrCreateCurrentPatientAsync(ClaimsPrincipal user)
@@ -256,20 +253,18 @@ namespace ClinicManagement.Application.Services
             {
                 if (user == null || user.Identity == null || !user.Identity.IsAuthenticated)
                 {
-                    throw new UnauthorizedAccessException("User is not authenticated.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.UserNotAuthenticated);
                 }
 
                 var currentUserId = await GetCurrentUserIdAsync(user);
                 _logger.LogInformation("Getting or creating patient for user ID: {UserId}", currentUserId);
 
-                // محاولة الحصول على الـ profile الموجود
                 var patient = await _patientRepository.GetByUserIdAsync(currentUserId);
                 if (patient != null)
                 {
                     return _mapper.Map<PatientDto>(patient);
                 }
 
-                // إذا لم يوجد، إنشاء profile تلقائياً
                 _logger.LogInformation("Creating automatic patient profile for user ID: {UserId}", currentUserId);
                 return await CreateAutomaticPatientProfileAsync(currentUserId, user);
             }
@@ -287,7 +282,6 @@ namespace ClinicManagement.Application.Services
                 var userEmail = user.FindFirstValue(ClaimTypes.Email);
                 var userName = user.FindFirstValue(ClaimTypes.Name);
 
-                // إذا لم يكن هناك اسم، استخدم جزء من الإيميل
                 if (string.IsNullOrEmpty(userName) && !string.IsNullOrEmpty(userEmail))
                 {
                     userName = userEmail.Split('@')[0];
@@ -315,7 +309,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating automatic patient profile for user ID: {UserId}", userId);
-                throw new ApplicationException("Failed to create automatic patient profile");
+                throw new ApplicationException(ExceptionMessages.ErrorCreatingAutoProfile);
             }
         }
         public async Task<IEnumerable<PatientDto>> GetAllPatientsAsync(ClaimsPrincipal user)
@@ -323,9 +317,9 @@ namespace ClinicManagement.Application.Services
             try
             {
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
-                if (currentUserRole != "Admin" && currentUserRole != "Secretary")
+                if (currentUserRole != Roles.Admin && currentUserRole != Roles.Secretary)
                 {
-                    throw new UnauthorizedAccessException("You don't have permission to view all patients");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NoPermission);
                 }
 
                 var patients = await _patientRepository.GetPatientsWithUserInfoAsync();
@@ -342,7 +336,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all patients");
-                throw new ApplicationException("An error occurred while retrieving patients data");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingPatients);
             }
         }
 
@@ -361,24 +355,21 @@ namespace ClinicManagement.Application.Services
                 _logger.LogInformation("Creating patient profile for user ID: {UserId} with role: {Role}",
                     currentUserId, currentUserRole);
 
-                // Set UserId from current user only for Patient role (self-registration)
-                if (currentUserRole == "Patient")
+                if (currentUserRole == Roles.Patient)
                 {
                     createPatientDto.UserId = currentUserId;
 
-                    // Check if patient profile already exists
                     var existingPatient = await _patientRepository.GetByUserIdAsync(currentUserId);
                     if (existingPatient != null)
                     {
-                        throw new InvalidOperationException("Patient profile already exists for this user");
+                        throw new InvalidOperationException(ExceptionMessages.PatientExistsForUser);
                     }
                 }
 
                 var patient = _mapper.Map<Patient>(createPatientDto);
                 patient.CreatedAt = DateTime.UtcNow;
 
-                // Admin-created patients are not linked to a user account
-                if (currentUserRole != "Patient")
+                if (currentUserRole != Roles.Patient)
                 {
                     patient.UserId = null;
                 }
@@ -402,7 +393,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating patient profile");
-                throw new ApplicationException("An error occurred while creating patient profile");
+                throw new ApplicationException(ExceptionMessages.ErrorCreatingProfile);
             }
         }
 
@@ -426,10 +417,9 @@ namespace ClinicManagement.Application.Services
                 var currentUserId = await GetCurrentUserIdAsync(user);
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
 
-                // Authorization check
-                if (currentUserRole == "Patient" && patient.UserId != currentUserId)
+                if (currentUserRole == Roles.Patient && patient.UserId != currentUserId)
                 {
-                    throw new UnauthorizedAccessException("You can only update your own patient profile");
+                    throw new UnauthorizedAccessException(ExceptionMessages.UpdateOwnProfile);
                 }
 
                 _mapper.Map(updatePatientDto, patient);
@@ -453,7 +443,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating patient with ID: {PatientId}", id);
-                throw new ApplicationException("An error occurred while updating patient profile");
+                throw new ApplicationException(ExceptionMessages.ErrorUpdatingProfile);
             }
         }
 
@@ -470,9 +460,9 @@ namespace ClinicManagement.Application.Services
                 }
 
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
-                if (currentUserRole != "Admin")
+                if (currentUserRole != Roles.Admin)
                 {
-                    throw new UnauthorizedAccessException("Only administrators can delete patient profiles");
+                    throw new UnauthorizedAccessException(ExceptionMessages.AdminOnlyDelete);
                 }
 
                 if (patient.Appointments != null && patient.Appointments.Any())
@@ -503,7 +493,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting patient with ID: {PatientId}", id);
-                throw new ApplicationException("An error occurred while deleting patient profile");
+                throw new ApplicationException(ExceptionMessages.ErrorDeletingProfile);
             }
         }
 
@@ -513,13 +503,13 @@ namespace ClinicManagement.Application.Services
             {
                 if (string.IsNullOrWhiteSpace(searchTerm) || searchTerm.Length < 2)
                 {
-                    throw new ArgumentException("Search term must be at least 2 characters long");
+                    throw new ArgumentException(ExceptionMessages.SearchMinLength);
                 }
 
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
-                if (currentUserRole != "Admin" && currentUserRole != "Doctor")
+                if (currentUserRole != Roles.Admin && currentUserRole != Roles.Doctor)
                 {
-                    throw new UnauthorizedAccessException("You don't have permission to search patients");
+                    throw new UnauthorizedAccessException(ExceptionMessages.NoSearchPermission);
                 }
 
                 var patients = await _patientRepository.SearchPatientsAsync(searchTerm.Trim());
@@ -538,7 +528,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error searching patients with term: {SearchTerm}", searchTerm);
-                throw new ApplicationException("An error occurred while searching patients");
+                throw new ApplicationException(ExceptionMessages.ErrorSearchingPatients);
             }
         }
 
@@ -547,9 +537,9 @@ namespace ClinicManagement.Application.Services
             try
             {
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
-                if (currentUserRole != "Admin" && currentUserRole != "Secretary")
+                if (currentUserRole != Roles.Admin && currentUserRole != Roles.Secretary)
                 {
-                    throw new UnauthorizedAccessException("Only administrators or secretaries can view total patients count");
+                    throw new UnauthorizedAccessException(ExceptionMessages.AdminOrSecretaryViewCount);
                 }
 
                 var count = await _patientRepository.CountAsync();
@@ -563,7 +553,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting patients count");
-                throw new ApplicationException("An error occurred while retrieving patients count");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingPatientCount);
             }
         }
 
@@ -579,19 +569,17 @@ namespace ClinicManagement.Application.Services
                 _logger.LogInformation("Secretary/Admin creating quick patient for email: {Email}", createPatientDto.Email);
 
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
-                if (currentUserRole != "Admin" && currentUserRole != "Secretary")
+                if (currentUserRole != Roles.Admin && currentUserRole != Roles.Secretary)
                 {
                     _logger.LogWarning("User with role {UserRole} attempted to quick create patient", currentUserRole);
-                    throw new UnauthorizedAccessException("Only administrators or secretaries can quick-create patient profiles");
+                    throw new UnauthorizedAccessException(ExceptionMessages.AdminOrSecretaryQuickCreate);
                 }
 
-                // Check if user already exists
                 var existingUser = await _userManager.FindByEmailAsync(createPatientDto.Email);
                 Guid userId;
 
                 if (existingUser == null)
                 {
-                    // Create new ApplicationUser
                     var newUser = new ApplicationUser
                     {
                         Id = Guid.NewGuid(),
@@ -615,7 +603,7 @@ namespace ClinicManagement.Application.Services
                         throw new ApplicationException($"Failed to create user account: {errors}");
                     }
 
-                    await _userManager.AddToRoleAsync(newUser, "Patient");
+                    await _userManager.AddToRoleAsync(newUser, Roles.Patient);
                     userId = newUser.Id;
                     _logger.LogInformation("Created new user account {UserId} for patient", userId);
                 }
@@ -624,15 +612,13 @@ namespace ClinicManagement.Application.Services
                     userId = existingUser.Id;
                     _logger.LogInformation("Using existing user account {UserId} for patient", userId);
 
-                    // Check if patient profile already exists for this user
                     var existingPatient = await _patientRepository.GetByUserIdAsync(userId);
                     if (existingPatient != null)
                     {
-                        throw new InvalidOperationException("Patient profile already exists for this email");
+                        throw new InvalidOperationException(ExceptionMessages.PatientExistsForEmail);
                     }
                 }
 
-                // Create Patient Profile
                 var patient = _mapper.Map<Patient>(createPatientDto);
                 patient.UserId = userId;
                 patient.CreatedAt = DateTime.UtcNow;
@@ -651,7 +637,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error occurred during quick patient creation for email {Email}", createPatientDto?.Email);
-                throw new ApplicationException("An error occurred while quick-creating the patient profile.");
+                throw new ApplicationException(ExceptionMessages.ErrorQuickCreatingProfile);
             }
         }
     }

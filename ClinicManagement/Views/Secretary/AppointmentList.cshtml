@@ -7,7 +7,7 @@
     <!-- Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h2 text-dark fw-bold mb-0">Appointments Directory</h1>
+            <h1 class="h2 fw-bold mb-0">Appointments Directory</h1>
             <p class="text-muted small mb-0">Search, filter, and manage all appointments recorded in the system.</p>
         </div>
         <a asp-action="NewAppointment" class="btn btn-primary shadow-sm rounded-pill px-4">
@@ -105,17 +105,17 @@
                             {
                                 <tr>
                                     <td class="ps-4">
-                                        <div class="fw-bold text-dark">@app.AppointmentNumber</div>
+                                        <div class="fw-bold">@app.AppointmentNumber</div>
                                         <small class="text-muted">Fee: $@app.Fee.ToString("F2")</small>
                                     </td>
                                     <td>
-                                        <div class="fw-bold text-dark">@app.PatientName</div>
+                                        <div class="fw-bold">@app.PatientName</div>
                                     </td>
                                     <td>
-                                        <div class="fw-semibold text-dark">@app.DoctorName</div>
+                                        <div class="fw-semibold">@app.DoctorName</div>
                                     </td>
                                     <td>
-                                        <div class="text-dark">@app.AppointmentDate.ToString("yyyy-MM-dd")</div>
+                                        <div>@app.AppointmentDate.ToString("yyyy-MM-dd")</div>
                                         <small class="text-primary bg-primary bg-opacity-10 rounded px-2 py-0.5 fw-semibold">
                                             @DateTime.Today.Add(app.StartTime).ToString("hh:mm tt") - @DateTime.Today.Add(app.EndTime).ToString("hh:mm tt")
                                         </small>
@@ -180,7 +180,7 @@
             <form asp-action="CancelAppointment" method="post">
                 @Html.AntiForgeryToken()
                 <div class="modal-body p-4">
-                    <p class="text-muted">Are you sure you want to cancel appointment <span id="targetAppNumber" class="fw-bold text-dark"></span>?</p>
+                    <p class="text-muted">Are you sure you want to cancel appointment <span id="targetAppNumber" class="fw-bold"></span>?</p>
                     <input type="hidden" name="id" id="cancelAppId" />
                     
                     <div class="mb-3">

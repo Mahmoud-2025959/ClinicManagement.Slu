@@ -20,11 +20,11 @@ namespace ClinicManagement.Infrastructure.Repository
     public class TokenService : ITokenService
     {
         private readonly UserManager<ApplicationUser> _userManager;
-        private readonly JwtOptions _jwtSettings;
+        private readonly IOptionsMonitor<JwtOptions> _jwtSettings;
         private readonly AppDbContext _context;
 
         public TokenService(UserManager<ApplicationUser> userManager,
-             JwtOptions jwtOptions, AppDbContext context)
+             IOptionsMonitor<JwtOptions> jwtOptions, AppDbContext context)
         {
             _userManager = userManager;
             _jwtSettings = jwtOptions;
@@ -36,14 +36,14 @@ namespace ClinicManagement.Infrastructure.Repository
       
 
 
-            if (string.IsNullOrEmpty(_jwtSettings?.SigningKey))
+            if (string.IsNullOrEmpty(_jwtSettings.CurrentValue?.SigningKey))
             {
                 throw new InvalidOperationException
                 (
                     $"JWT SigningKey is null or empty. " +
-                    $"Issuer: {_jwtSettings?.Issuer}, " +
-                    $"Audience: {_jwtSettings?.Audience}, " +
-                    $"Duration: {_jwtSettings?.DurationInMinutes}"
+                    $"Issuer: {_jwtSettings.CurrentValue?.Issuer}, " +
+                    $"Audience: {_jwtSettings.CurrentValue?.Audience}, " +
+                    $"Duration: {_jwtSettings.CurrentValue?.DurationInMinutes}"
                 );
             }
 
@@ -61,14 +61,14 @@ namespace ClinicManagement.Infrastructure.Repository
             Claims.AddRange(Roles.Select(r => new Claim(ClaimTypes.Role, r)));
 
 
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.SigningKey));
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.CurrentValue.SigningKey));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
             var token = new JwtSecurityToken(
-                issuer: _jwtSettings.Issuer ?? "ClinicManagement",
-                audience: _jwtSettings.Audience ?? "ClinicManagement-Users",
+                issuer: _jwtSettings.CurrentValue.Issuer ?? "ClinicManagement",
+                audience: _jwtSettings.CurrentValue.Audience ?? "ClinicManagement-Users",
                 claims: Claims,
-                expires: DateTime.UtcNow.AddMinutes(_jwtSettings.DurationInMinutes > 0 ? _jwtSettings.DurationInMinutes : 60),
+                expires: DateTime.UtcNow.AddMinutes(_jwtSettings.CurrentValue.DurationInMinutes > 0 ? _jwtSettings.CurrentValue.DurationInMinutes : 60),
                 signingCredentials: creds);
 
             return new JwtSecurityTokenHandler().WriteToken(token);
@@ -81,7 +81,9 @@ namespace ClinicManagement.Infrastructure.Repository
             {
                 Token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)),
                 UserId = user.Id,
-                ExpiryDate = DateTime.UtcNow.AddMinutes(_jwtSettings.DurationInMinutes)
+                ExpiryDate = DateTime.UtcNow.AddDays(_jwtSettings.CurrentValue.RefreshTokenExpiryDays > 0
+                    ? _jwtSettings.CurrentValue.RefreshTokenExpiryDays
+                    : 7)
             };
 
             _context.RefreshTokens.Add(token);

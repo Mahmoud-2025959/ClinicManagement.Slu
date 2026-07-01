@@ -80,7 +80,7 @@ else
                 <i class="fas fa-th-large"></i> Dashboard
             </a>
 
-            @if (User.IsInRole("Admin") || User.IsInRole("Secretary"))
+            @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Secretary))
             {
                 <!-- Secretary Group -->
                 <div class="nav-section-label">Secretary</div>
@@ -132,7 +132,7 @@ else
                 <i class="fas fa-plus-circle"></i> Book Appointment
             </a>
 
-            @if (User.IsInRole("Admin") || User.IsInRole("Secretary") || User.IsInRole("Doctor"))
+            @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Secretary) || User.IsInRole(Roles.Doctor))
             {
                 <a asp-controller="Appointment" asp-action="Today"
                    class="@(currentPath == "/Appointment/Today" ? "active" : "")">
@@ -182,9 +182,9 @@ else
                 <div class="user-info">
                     <strong>@displayName</strong>
                     <span>
-                        @if (User.IsInRole("Admin")) { <text>Administrator</text> }
-                        else if (User.IsInRole("Doctor")) { <text>Doctor</text> }
-                        else if (User.IsInRole("Secretary")) { <text>Secretary</text> }
+                        @if (User.IsInRole(Roles.Admin)) { <text>Administrator</text> }
+                        else if (User.IsInRole(Roles.Doctor)) { <text>Doctor</text> }
+                        else if (User.IsInRole(Roles.Secretary)) { <text>Secretary</text> }
                         else { <text>Patient</text> }
                     </span>
                 </div>
@@ -253,9 +253,24 @@ else
                             </div>
                         </li>
                         <li>
-                            <a class="dropdown-item" asp-controller="Patient" asp-action="Profile">
-                                <i class="fas fa-id-card me-2"></i> My Profile
-                            </a>
+                            @if (User.IsInRole(Roles.Patient))
+                            {
+                                <a class="dropdown-item" asp-controller="Patient" asp-action="Profile">
+                                    <i class="fas fa-id-card me-2"></i> My Profile
+                                </a>
+                            }
+                            else if (User.IsInRole(Roles.Doctor))
+                            {
+                                <a class="dropdown-item" asp-controller="Doctor" asp-action="Profile">
+                                    <i class="fas fa-user-md me-2"></i> My Profile
+                                </a>
+                            }
+                            else
+                            {
+                                <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
+                                    <i class="fas fa-user-cog me-2"></i> My Profile
+                                </a>
+                            }
                         </li>
                         <li>
                             <a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">

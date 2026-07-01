@@ -28,7 +28,7 @@ namespace ClinicManagement.Infrastructure.Repository
         {
 
             return await _context.Patients
-                .Include(p => p.User) // تأكد من تحميل بيانات المستخدم
+                .Include(p => p.User)
                 .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
         }

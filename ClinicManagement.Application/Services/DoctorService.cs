@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
+using ClinicManagement.Domain.Constants;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.IRepository;
 using Microsoft.AspNetCore.Http;
@@ -21,27 +22,30 @@ namespace ClinicManagement.Application.Services
         private readonly IDoctorRepository _doctorRepository;
         private readonly IMapper _mapper;
         private readonly ILogger<DoctorService> _logger;
-        private readonly IApplicationUserManager _appUserManager;  
+        private readonly IApplicationUserManager _appUserManager;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly RoleManager<ApplicationRole> _roleManager;
+        private readonly IGenericRepository<Specialization> _specializationRepo;
 
         public DoctorService(
             IDoctorRepository doctorRepository,
             IMapper mapper,
             ILogger<DoctorService> logger,
-            IApplicationUserManager appUserManager,   
-            UserManager<ApplicationUser> userManager, 
+            IApplicationUserManager appUserManager,
+            UserManager<ApplicationUser> userManager,
             IHttpContextAccessor httpContextAccessor,
-            RoleManager<ApplicationRole> roleManager)
+            RoleManager<ApplicationRole> roleManager,
+            IGenericRepository<Specialization> specializationRepo)
         {
             _doctorRepository = doctorRepository;
             _mapper = mapper;
             _logger = logger;
-            _appUserManager = appUserManager; 
-            _userManager = userManager;       
+            _appUserManager = appUserManager;
+            _userManager = userManager;
             _httpContextAccessor = httpContextAccessor;
             _roleManager = roleManager;
+            _specializationRepo = specializationRepo;
         }
 
         public async Task<List<SelectListItem>> GetDoctorsAsSelectListAsync(ClaimsPrincipal user)
@@ -59,10 +63,9 @@ namespace ClinicManagement.Application.Services
         {
             try
             {
-                // تحقق من authentication أولاً
                 if (user == null || user.Identity == null || !user.Identity.IsAuthenticated)
                 {
-                    throw new UnauthorizedAccessException("User is not authenticated.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.UserNotAuthenticated);
                 }
 
                 var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier) ??
@@ -75,7 +78,7 @@ namespace ClinicManagement.Application.Services
 
                     if (Guid.TryParse(userIdClaim.Value, out Guid userId))
                     {
-                        return userId; // ✅ صح
+                        return userId;
                     }
                     else
                     {
@@ -88,18 +91,17 @@ namespace ClinicManagement.Application.Services
                 if (emailClaim == null)
                 {
                     _logger.LogWarning("No email claim found");
-                    throw new UnauthorizedAccessException("User email not found in claims.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.UserEmailNotFound);
                 }
 
                 var currentUser = await _userManager.FindByEmailAsync(emailClaim.Value);
                 if (currentUser == null)
                 {
                     _logger.LogWarning("User not found for email: {Email}", emailClaim.Value);
-                    throw new UnauthorizedAccessException("User not found.");
+                    throw new UnauthorizedAccessException(ExceptionMessages.UserNotFound);
                 }
 
-                // ✅ الصح: ترجع الـ Guid مباشر
-                return currentUser.Id; // ده صح لأن currentUser.Id بيكون Guid
+                return currentUser.Id;
             }
             catch (UnauthorizedAccessException)
             {
@@ -108,7 +110,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting current user ID");
-                throw new UnauthorizedAccessException("Error retrieving user information.");
+                throw new UnauthorizedAccessException(ExceptionMessages.ErrorRetrievingUser);
             }
         }
 
@@ -118,7 +120,7 @@ namespace ClinicManagement.Application.Services
             {
                 if (user == null || user.Identity == null || !user.Identity.IsAuthenticated)
                 {
-                    return "Patient"; // Default role for unauthenticated
+                    return Roles.Patient; // Default role for unauthenticated
                 }
 
                 // Try to get role from claims first
@@ -134,22 +136,22 @@ namespace ClinicManagement.Application.Services
                 var emailClaim = user.FindFirst(ClaimTypes.Email);
                 if (emailClaim == null)
                 {
-                    return "Patient"; // Default role
+                    return Roles.Patient; // Default role
                 }
 
                 var currentUser = await _userManager.FindByEmailAsync(emailClaim.Value);
                 if (currentUser == null)
                 {
-                    return "Patient"; // Default role
+                    return Roles.Patient; // Default role
                 }
 
                 var roles = await _userManager.GetRolesAsync(currentUser);
-                return roles.FirstOrDefault() ?? "Patient";
+                return roles.FirstOrDefault() ?? Roles.Patient;
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting current user role, returning default 'Patient' role");
-                return "Patient"; // Default role in case of error
+                return Roles.Patient; // Default role in case of error
             }
         }
 
@@ -169,13 +171,13 @@ namespace ClinicManagement.Application.Services
 
                 // Patients can view any doctor, but doctors can only view their own profile unless Admin
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
-                if (currentUserRole == "Doctor")
+                if (currentUserRole == Roles.Doctor)
                 {
                     var currentUserId = await  GetCurrentUserIdAsync(user); 
                     if (doctor.UserId != currentUserId)
                     {
                         _logger.LogWarning("Doctor {CurrentUserId} attempted to access another doctor {DoctorId} data", currentUserId, id);
-                        throw new UnauthorizedAccessException("You can only view your own doctor profile");
+                        throw new UnauthorizedAccessException(ExceptionMessages.DoctorViewOwn);
                     }
                 }
 
@@ -189,7 +191,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error occurred while getting doctor by ID: {DoctorId}", id);
-                throw new ApplicationException("An error occurred while retrieving doctor data");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingDoctor);
             }
         }
 
@@ -200,10 +202,10 @@ namespace ClinicManagement.Application.Services
                 var currentUserId =   await GetCurrentUserIdAsync(user);
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
 
-                if (currentUserRole != "Doctor")
+                if (currentUserRole != Roles.Doctor)
                 {
                     _logger.LogWarning("User with role {UserRole} attempted to access doctor profile", currentUserRole);
-                    throw new UnauthorizedAccessException("Only doctors can access doctor profile");
+                    throw new UnauthorizedAccessException(ExceptionMessages.DoctorOnlyAccess);
                 }
 
                 _logger.LogInformation("Getting current doctor for user ID: {UserId}", currentUserId);
@@ -212,7 +214,7 @@ namespace ClinicManagement.Application.Services
                 if (doctor == null)
                 {
                     _logger.LogWarning("Doctor profile not found for user ID: {UserId}", currentUserId);
-                    throw new KeyNotFoundException("Doctor profile not found");
+                    throw new KeyNotFoundException(ExceptionMessages.DoctorProfileNotFound);
                 }
 
                 var doctorDto = _mapper.Map<DoctorDto>(doctor);
@@ -227,7 +229,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error occurred while getting current doctor data for user ID: {UserId}", GetCurrentUserIdAsync(user));
-                throw new ApplicationException("An error occurred while retrieving your doctor data");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingYourDoctorData);
             }
         }
 
@@ -245,8 +247,8 @@ namespace ClinicManagement.Application.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error occurred while getting all doctors");
-                throw new ApplicationException("An error occurred while retrieving doctors data");
+                _logger.LogError(ex, "Error occurred while getting all doctors: {Message}", ex.Message);
+                throw new ApplicationException($"An error occurred while retrieving doctors data: {ex.Message}", ex);
             }
         }
         public async Task<DoctorDto> CreateDoctorAsync(CreateDoctorDto createDoctorDto, ClaimsPrincipal user)
@@ -255,10 +257,10 @@ namespace ClinicManagement.Application.Services
             {
                 
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
-                if (currentUserRole != "Admin")
+                if (currentUserRole != Roles.Admin)
                 {
                     _logger.LogWarning("User with role {UserRole} attempted to create doctor profile", currentUserRole);
-                    throw new UnauthorizedAccessException("Only administrators can create doctor profiles");
+                    throw new UnauthorizedAccessException(ExceptionMessages.AdminCreateDoctor);
                 }
 
                 _logger.LogInformation("Creating doctor profile for email: {Email}", createDoctorDto.Email);
@@ -304,17 +306,17 @@ namespace ClinicManagement.Application.Services
                     throw new ApplicationException($"Failed to create user account: {errors}");
                 }
 
-                if (!await _roleManager.RoleExistsAsync("Doctor"))
+                if (!await _roleManager.RoleExistsAsync(Roles.Doctor))
                 {
                     await _roleManager.CreateAsync(new ApplicationRole
                     {
-                        Name = "Doctor",
+                        Name = Roles.Doctor,
                         Description = "Medical doctor role",
                         IsActive = true
                     });
                 }
 
-                await _userManager.AddToRoleAsync(newUser, "Doctor"); 
+                await _userManager.AddToRoleAsync(newUser, Roles.Doctor); 
                 _logger.LogInformation("User created successfully with ID: {UserId}", newUser.Id);
 
                 var doctor = new Doctor
@@ -356,7 +358,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error occurred while creating doctor profile for email: {Email}", createDoctorDto.Email);
-                throw new ApplicationException("An error occurred while creating doctor profile");
+                throw new ApplicationException(ExceptionMessages.ErrorCreatingDoctor);
             }
         }
 
@@ -392,10 +394,10 @@ namespace ClinicManagement.Application.Services
                 var currentUserId =   await GetCurrentUserIdAsync(user);
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
 
-                if (currentUserRole == "Doctor" && doctor.UserId != currentUserId)
+                if (currentUserRole == Roles.Doctor && doctor.UserId != currentUserId)
                 {
                     _logger.LogWarning("Doctor {CurrentUserId} attempted to update another doctor {DoctorId} data", currentUserId, id);
-                    throw new UnauthorizedAccessException("You can only update your own doctor profile");
+                    throw new UnauthorizedAccessException(ExceptionMessages.DoctorUpdateOwn);
                 }
 
                 _mapper.Map(updateDoctorDto, doctor);
@@ -414,7 +416,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error occurred while updating doctor with ID: {DoctorId}", id);
-                throw new ApplicationException("An error occurred while updating doctor profile");
+                throw new ApplicationException(ExceptionMessages.ErrorUpdatingDoctor);
             }
         }
 
@@ -432,10 +434,10 @@ namespace ClinicManagement.Application.Services
                 }
              
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
-                if (currentUserRole != "Admin")
+                if (currentUserRole != Roles.Admin)
                 {
                     _logger.LogWarning("User with role {UserRole} attempted to delete doctor {DoctorId}", currentUserRole, id);
-                    throw new UnauthorizedAccessException("Only administrators can delete doctor profiles");
+                    throw new UnauthorizedAccessException(ExceptionMessages.AdminDeleteDoctor);
                 }
 
                 _doctorRepository.Remove(doctor);
@@ -450,7 +452,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error occurred while deleting doctor with ID: {DoctorId}", id);
-                throw new ApplicationException("An error occurred while deleting doctor profile");
+                throw new ApplicationException(ExceptionMessages.ErrorDeletingDoctor);
             }
         }
 
@@ -461,7 +463,7 @@ namespace ClinicManagement.Application.Services
                 if (string.IsNullOrWhiteSpace(specializationName))
                 {
                     _logger.LogWarning("Empty specialization provided for doctor search");
-                    throw new ArgumentException("Specialization cannot be empty");
+                    throw new ArgumentException(ExceptionMessages.SpecializationEmpty);
                 }
 
                 _logger.LogInformation("Searching doctors by specialization: {Specialization}", specializationName);
@@ -479,7 +481,7 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error occurred while searching doctors by specialization: {Specialization}", specializationName);
-                throw new ApplicationException("An error occurred while searching doctors by specialization");
+                throw new ApplicationException(ExceptionMessages.ErrorSearchingDoctors);
             }
         }
 
@@ -492,7 +494,7 @@ namespace ClinicManagement.Application.Services
                 if (date < DateTime.Today)
                 {
                     _logger.LogWarning("Invalid date provided for available doctors: {Date}", date);
-                    throw new ArgumentException("Cannot search for available doctors in the past");
+                    throw new ArgumentException(ExceptionMessages.CannotSearchPast);
                 }
 
                 var doctors = await _doctorRepository.GetAvailableDoctorsAsync(date, time);
@@ -511,7 +513,7 @@ namespace ClinicManagement.Application.Services
             {
                 _logger.LogError(ex, "Error occurred while getting available doctors for date: {Date} and time: {Time}",
                     date, time);
-                throw new ApplicationException("An error occurred while retrieving available doctors");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingAvailableDoctors);
             }
         }
 
@@ -520,9 +522,9 @@ namespace ClinicManagement.Application.Services
             try
             {
                 var currentUserRole = await GetCurrentUserRoleAsync(user);
-                if (currentUserRole != "Admin")
+                if (currentUserRole != Roles.Admin)
                 {
-                    throw new UnauthorizedAccessException("Only administrators can view total doctors count");
+                    throw new UnauthorizedAccessException(ExceptionMessages.AdminViewCount);
                 }
 
                 var count = await _doctorRepository.CountAsync();
@@ -537,10 +539,19 @@ namespace ClinicManagement.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error occurred while getting doctors count");
-                throw new ApplicationException("An error occurred while retrieving doctors count");
+                throw new ApplicationException(ExceptionMessages.ErrorRetrievingDoctorCount);
             }
         }
 
         
+        public async Task<IEnumerable<SelectListItem>> GetSpecializationsSelectListAsync()
+        {
+            var specializations = await _specializationRepo.GetAllAsync();
+            return specializations.Select(s => new SelectListItem
+            {
+                Value = s.Id.ToString(),
+                Text = s.Name
+            });
+        }
     }
 }

@@ -2,9 +2,9 @@
 
 @{
     ViewData["Title"] = "Patients";
-    var userRole = User.IsInRole("Admin") ? "Admin" :
-                   User.IsInRole("Doctor") ? "Doctor" :
-                   User.IsInRole("Patient") ? "Patient" : "Guest";
+    var userRole = User.IsInRole(Roles.Admin) ? Roles.Admin :
+                   User.IsInRole(Roles.Doctor) ? Roles.Doctor :
+                   User.IsInRole(Roles.Patient) ? Roles.Patient : "Guest";
 }
 
 <div class="container-fluid">
@@ -16,14 +16,14 @@
                     <div class="col-md-8">
                         <h1 class="display-4 fw-bold mb-2">
                             <i class="fas fa-user-injured me-3"></i>
-                            @(userRole == "Patient" ? "My Profile" : "Patients Management")
+                            @(userRole == Roles.Patient ? "My Profile" : "Patients Management")
                         </h1>
                         <p class="lead mb-0">
-                            @(userRole == "Patient" ? "Your personal health information" : "Manage and view patient records")
+                            @(userRole == Roles.Patient ? "Your personal health information" : "Manage and view patient records")
                         </p>
                     </div>
                     <div class="col-md-4 text-end">
-                        @if (userRole == "Admin" || userRole == "Doctor")
+                        @if (userRole == Roles.Admin || userRole == Roles.Doctor)
                         {
                             <a asp-action="Create" class="btn btn-light btn-lg">
                                 <i class="fas fa-plus-circle me-2"></i>Add New Patient
@@ -35,7 +35,7 @@
         </div>
     </div>
 
-    @if (userRole == "Patient" && Model.Any())
+    @if (userRole == Roles.Patient && Model.Any())
     {
         <!-- Patient Profile View -->
         var patient = Model.First();
@@ -177,45 +177,33 @@
             </div>
         </div>
     }
-    else if (userRole == "Admin" || userRole == "Doctor")
+    else if (userRole == Roles.Admin || userRole == Roles.Doctor)
     {
         <!-- Patients List View -->
         <div class="row">
             <div class="col-12">
                 <!-- Statistics Cards -->
-                <div class="row mb-4">
-                    <div class="col-xl-3 col-md-6 mb-4">
-                        <div class="card border-left-primary shadow h-100 py-2">
-                            <div class="card-body">
-                                <div class="row no-gutters align-items-center">
-                                    <div class="col mr-2">
-                                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
-                                            Total Patients
-                                        </div>
-                                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count()</div>
-                                    </div>
-                                    <div class="col-auto">
-                                        <i class="fas fa-users fa-2x text-gray-300"></i>
-                                    </div>
-                                </div>
+                <div class="row g-4 mb-4">
+                    <div class="col-xl-3 col-md-6">
+                        <div class="kpi-card kpi-primary">
+                            <div class="kpi-icon primary">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="kpi-body">
+                                <div class="kpi-label">Total Patients</div>
+                                <div class="kpi-value">@Model.Count()</div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="col-xl-3 col-md-6 mb-4">
-                        <div class="card border-left-success shadow h-100 py-2">
-                            <div class="card-body">
-                                <div class="row no-gutters align-items-center">
-                                    <div class="col mr-2">
-                                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                                            New This Month
-                                        </div>
-                                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(p => p.CreatedAt.Month == DateTime.Now.Month)</div>
-                                    </div>
-                                    <div class="col-auto">
-                                        <i class="fas fa-user-plus fa-2x text-gray-300"></i>
-                                    </div>
-                                </div>
+                    <div class="col-xl-3 col-md-6">
+                        <div class="kpi-card kpi-success">
+                            <div class="kpi-icon success">
+                                <i class="fas fa-user-plus"></i>
+                            </div>
+                            <div class="kpi-body">
+                                <div class="kpi-label">New This Month</div>
+                                <div class="kpi-value">@Model.Count(p => p.CreatedAt.Month == DateTime.Now.Month)</div>
                             </div>
                         </div>
                     </div>
@@ -301,7 +289,7 @@
                                                         <a asp-action="Edit" asp-route-id="@patient.Id" class="btn btn-sm btn-outline-secondary">
                                                             <i class="fas fa-edit"></i>
                                                         </a>
-                                                        @if (userRole == "Admin")
+                                                        @if (userRole == Roles.Admin)
                                                         {
                                                             <form asp-action="Delete" asp-route-id="@patient.Id" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this patient?');">
                                                                 @Html.AntiForgeryToken()

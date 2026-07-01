@@ -269,7 +269,7 @@ namespace ClinicManagement.Infrastructure.Migrations
 
                     b.HasIndex("DoctorId", "AppointmentDate", "StartTime");
 
-                    b.ToTable("Appointments");
+                    b.ToTable("Appointments", (string)null);
                 });
 
             modelBuilder.Entity("ClinicManagement.Domain.Entities.Doctor", b =>
@@ -342,7 +342,7 @@ namespace ClinicManagement.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Doctors");
+                    b.ToTable("Doctors", (string)null);
                 });
 
             modelBuilder.Entity("ClinicManagement.Domain.Entities.DoctorSchedule", b =>
@@ -380,7 +380,7 @@ namespace ClinicManagement.Infrastructure.Migrations
                     b.HasIndex("DoctorId", "DayOfWeek")
                         .IsUnique();
 
-                    b.ToTable("DoctorSchedules");
+                    b.ToTable("DoctorSchedules", (string)null);
                 });
 
             modelBuilder.Entity("ClinicManagement.Domain.Entities.MedicalRecord", b =>
@@ -468,7 +468,7 @@ namespace ClinicManagement.Infrastructure.Migrations
 
                     b.HasIndex("PatientId");
 
-                    b.ToTable("MedicalRecords");
+                    b.ToTable("MedicalRecords", (string)null);
                 });
 
             modelBuilder.Entity("ClinicManagement.Domain.Entities.Patient", b =>
@@ -547,7 +547,7 @@ namespace ClinicManagement.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Patients");
+                    b.ToTable("Patients", (string)null);
                 });
 
             modelBuilder.Entity("ClinicManagement.Domain.Entities.RefreshToken", b =>
@@ -605,7 +605,7 @@ namespace ClinicManagement.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens");
+                    b.ToTable("RefreshTokens", (string)null);
                 });
 
             modelBuilder.Entity("ClinicManagement.Domain.Entities.Specialization", b =>
@@ -635,7 +635,7 @@ namespace ClinicManagement.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Specializations");
+                    b.ToTable("Specializations", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

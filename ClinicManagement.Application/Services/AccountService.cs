@@ -1,6 +1,7 @@
 ﻿using ClinicManagement.Application.Contracts;
 using ClinicManagement.Application.DTOs;
 using ClinicManagement.Application.DTOs.AuthDtos;
+using ClinicManagement.Domain.Constants;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.IRepository;
 using ClinicManagement.Infrastructure.DbContext;
@@ -45,14 +46,14 @@ namespace ClinicManagement.Application.Services
             _logger.LogInformation("Starting registration for email: {Email}", request.Email);
 
             if (request.Password != request.ConfirmPassword)
-                throw new ArgumentException("Passwords do not match");
+                throw new ArgumentException(AuthMessages.PasswordsDoNotMatch);
 
             if (string.IsNullOrEmpty(request.Role))
-                request.Role = "Patient";
+                request.Role = Roles.Patient;
 
             var existingUser = await _userManager.FindByEmailAsync(request.Email);
             if (existingUser != null)
-                throw new ApplicationException("Email already registered");
+                throw new ApplicationException(ExceptionMessages.ErrorRegisteringUser);
 
             var user = new ApplicationUser
             {
@@ -125,25 +126,25 @@ namespace ClinicManagement.Application.Services
             if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
             {
                 _logger.LogWarning("Login attempt with empty email or password");
-                throw new UnauthorizedAccessException("Email and password are required");
+                throw new UnauthorizedAccessException(ExceptionMessages.EmailPasswordRequired);
             }
 
             var user = await _userManager.FindByEmailAsync(request.Email);
             if (user == null)
             {
                 _logger.LogWarning("Login failed for non-existent user: {Email}", request.Email);
-                throw new UnauthorizedAccessException("Invalid credentials");
+                throw new UnauthorizedAccessException(ExceptionMessages.InvalidCredentials);
             }
 
             var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, false);
             if (!result.Succeeded)
             {
                 _logger.LogWarning("Login failed for user: {Email} - Invalid password", request.Email);
-                throw new UnauthorizedAccessException("Invalid credentials");
+                throw new UnauthorizedAccessException(ExceptionMessages.InvalidCredentials);
             }
 
             var userRoles = await _userManager.GetRolesAsync(user);
-            var primaryRole = userRoles.FirstOrDefault() ?? "Patient";
+            var primaryRole = userRoles.FirstOrDefault() ?? Roles.Patient;
 
             string accessToken;
             RefreshToken refreshToken;
@@ -208,7 +209,7 @@ namespace ClinicManagement.Application.Services
                 .FirstOrDefaultAsync(t => t.Token == token && !t.IsRevoked);
 
             if (existing == null || existing.ExpiryDate < DateTime.UtcNow)
-                throw new UnauthorizedAccessException("Invalid refresh token");
+                throw new UnauthorizedAccessException(ExceptionMessages.InvalidRefreshToken);
 
             existing.IsRevoked = true;
 
@@ -233,7 +234,7 @@ namespace ClinicManagement.Application.Services
         {
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null)
-                throw new Exception("User not found");
+                throw new Exception(ExceptionMessages.UserNotFound);
 
             var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
             if (!result.Succeeded)

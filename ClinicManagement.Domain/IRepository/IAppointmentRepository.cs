@@ -1,10 +1,6 @@
-﻿using ClinicManagement.Application.DTOs;
-using ClinicManagement.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using ClinicManagement.Domain.Entities;
+using ClinicManagement.Domain.Enums;
+using System.ComponentModel.DataAnnotations;
 
 namespace ClinicManagement.Domain.IRepository
 {
@@ -22,12 +18,13 @@ namespace ClinicManagement.Domain.IRepository
         Task<IEnumerable<Appointment>> GetAppointmentsByStatusAsync(string status);
         Task<int> GetAppointmentCountByStatusAsync(string status);
 
-        Task<IEnumerable<Appointment>> GetFilteredAppointmentsAsync(AppointmentFilteerDto filter);
+        Task<IEnumerable<Appointment>> GetFilteredAppointmentsAsync(AppointmentFilterDto filter);
 
         // Availability checks
         Task<bool> IsTimeSlotAvailableAsync(Guid doctorId, DateTime date, TimeSpan startTime, TimeSpan endTime, Guid? excludeAppointmentId = null);
 
         // Management operations
+        Task<List<Appointment>> GetAppointmentsByDoctorAndDateAsync(Guid doctorId, DateTime date);
 
         // Statistics
         Task<AppointmentStatisticsDto> GetAppointmentStatisticsAsync();
@@ -47,4 +44,27 @@ public class AppointmentStatisticsDto
     public Dictionary<string, int> AppointmentsByType { get; set; } = new();
     public Dictionary<string, int> AppointmentsByStatus { get; set; } = new();
     public object NewPatientsThisMonth { get; set; }
+}
+
+public class AppointmentFilterDto
+{
+    [Display(Name = "Start Date")]
+    [DataType(DataType.Date)]
+    public DateTime? StartDate { get; set; }
+
+    [Display(Name = "End Date")]
+    [DataType(DataType.Date)]
+    public DateTime? EndDate { get; set; }
+
+    [Display(Name = "Doctor")]
+    public Guid? DoctorId { get; set; }
+
+    [Display(Name = "Patient")]
+    public Guid? PatientId { get; set; }
+
+    [Display(Name = "Status")]
+    public string? Status { get; set; }
+
+    [Display(Name = "Appointment Type")]
+    public AppointmentType? AppointmentType { get; set; }
 }

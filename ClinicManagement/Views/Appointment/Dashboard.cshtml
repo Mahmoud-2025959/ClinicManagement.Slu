@@ -8,17 +8,14 @@
 <div class="container-fluid">
     <div class="row mb-4">
         <div class="col-12">
-            <div class="page-header bg-gradient-info text-white rounded-3 p-5">
-                <div class="row align-items-center">
-                    <div class="col-md-8">
-                        <h1 class="display-4 fw-bold mb-2">
-                            <i class="fas fa-tachometer-alt me-3"></i>
-                            Appointment Dashboard
-                        </h1>
-                        <p class="lead mb-0">
-                            Overview of appointment statistics and performance
-                        </p>
-                    </div>
+            <div class="kpi-card kpi-info mb-0">
+                <div class="kpi-icon info">
+                    <i class="fas fa-tachometer-alt"></i>
+                </div>
+                <div class="kpi-body">
+                    <div class="kpi-label">Overview</div>
+                    <div class="kpi-value">Appointment Dashboard</div>
+                    <div class="kpi-sub">Overview of appointment statistics and performance</div>
                 </div>
             </div>
         </div>
@@ -27,73 +24,49 @@
     <!-- Statistics Cards -->
     <div class="row mb-4">
         <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-primary shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
-                                Total Appointments
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalAppointments</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-calendar fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
+            <div class="kpi-card kpi-primary">
+                <div class="kpi-icon primary">
+                    <i class="fas fa-calendar"></i>
+                </div>
+                <div class="kpi-body">
+                    <div class="kpi-label">Total Appointments</div>
+                    <div class="kpi-value">@Model.TotalAppointments</div>
                 </div>
             </div>
         </div>
 
         <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-success shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                                Today's Appointments
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TodaysAppointments</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-calendar-day fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
+            <div class="kpi-card kpi-success">
+                <div class="kpi-icon success">
+                    <i class="fas fa-calendar-day"></i>
+                </div>
+                <div class="kpi-body">
+                    <div class="kpi-label">Today's Appointments</div>
+                    <div class="kpi-value">@Model.TodaysAppointments</div>
                 </div>
             </div>
         </div>
 
         <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-warning shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
-                                Upcoming Appointments
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.UpcomingAppointments</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-calendar-check fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
+            <div class="kpi-card kpi-warning">
+                <div class="kpi-icon warning">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="kpi-body">
+                    <div class="kpi-label">Upcoming Appointments</div>
+                    <div class="kpi-value">@Model.UpcomingAppointments</div>
                 </div>
             </div>
         </div>
 
         <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-danger shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
-                                Cancelled Appointments
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.CancelledAppointments</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-calendar-times fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
+            <div class="kpi-card kpi-danger">
+                <div class="kpi-icon danger">
+                    <i class="fas fa-calendar-times"></i>
+                </div>
+                <div class="kpi-body">
+                    <div class="kpi-label">Cancelled Appointments</div>
+                    <div class="kpi-value">@Model.CancelledAppointments</div>
                 </div>
             </div>
         </div>
@@ -103,7 +76,7 @@
         <div class="col-lg-6">
             <!-- Quick Actions -->
             <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white">
+                <div class="card-header">
                     <h5 class="card-title mb-0">
                         <i class="fas fa-bolt me-2"></i>Quick Actions
                     </h5>
@@ -148,7 +121,7 @@
         <div class="col-lg-6">
             <!-- Status Overview -->
             <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white">
+                <div class="card-header">
                     <h5 class="card-title mb-0">
                         <i class="fas fa-chart-pie me-2"></i>Appointment Status
                     </h5>
@@ -177,7 +150,6 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        // Pie Chart
         var ctx = document.getElementById("statusChart").getContext('2d');
         var statusChart = new Chart(ctx, {
             type: 'pie',

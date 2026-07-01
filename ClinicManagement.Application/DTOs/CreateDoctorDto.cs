@@ -32,7 +32,6 @@ namespace ClinicManagement.Application.DTOs
         [Required(ErrorMessage = "Office address is required")]
         public string OfficeAddress { get; set; }
 
-        // ⚠️ غير من TimeSpan لـ string
         [Required(ErrorMessage = "Start time is required")]
         public string StartTime { get; set; }
 
