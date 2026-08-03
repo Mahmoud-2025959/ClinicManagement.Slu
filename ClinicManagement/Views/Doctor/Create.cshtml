@@ -67,7 +67,7 @@
                                         <i class="fas fa-stethoscope"></i>
                                     </span>
                                     <select asp-for="SpecializationId" class="form-select"
-                                            asp-items="@(new SelectList(ViewBag.Specializations, "Id", "Name"))" required>
+                                            asp-items="@(new SelectList(ViewBag.Specializations, "Value", "Text"))" required>
                                         <option value="">Select Specialization</option>
                                     </select>
                                 </div>

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
 using System.Security.Claims;
 
 namespace ClinicManagement.Web.Controllers
@@ -251,11 +252,25 @@ namespace ClinicManagement.Web.Controllers
 
             if (User.IsInRole(Roles.Doctor))
             {
-                ViewBag.DoctorProfile = await _doctorService.GetCurrentDoctorAsync(User);
+                try
+                {
+                    ViewBag.DoctorProfile = await _doctorService.GetCurrentDoctorAsync(User);
+                }
+                catch (KeyNotFoundException)
+                {
+                    return RedirectToAction("CreateMyProfile", "Doctor");
+                }
             }
             else if (User.IsInRole(Roles.Patient))
             {
-                ViewBag.PatientProfile = await _patientService.GetCurrentPatientAsync(User);
+                try
+                {
+                    ViewBag.PatientProfile = await _patientService.GetCurrentPatientAsync(User);
+                }
+                catch (KeyNotFoundException)
+                {
+                    return RedirectToAction("CreateProfile", "Patient");
+                }
             }
 
             return View();

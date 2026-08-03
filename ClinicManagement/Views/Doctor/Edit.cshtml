@@ -83,7 +83,7 @@
                             <div class="col-md-6">
                                 <label asp-for="SpecializationId" class="form-label">Specialization *</label>
                                 <select asp-for="SpecializationId" class="form-select"
-                                        asp-items="@(new SelectList(ViewBag.Specializations, "Id", "Name"))">
+                                        asp-items="@(new SelectList(ViewBag.Specializations, "Value", "Text"))">
                                     <option value="">Select Specialization</option>
                                 </select>
                                 <span asp-validation-for="SpecializationId" class="text-danger"></span>

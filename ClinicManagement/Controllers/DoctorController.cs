@@ -3,6 +3,7 @@ using ClinicManagement.Application.DTOs;
 using ClinicManagement.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace ClinicManagement.Web.Controllers
 {
@@ -63,6 +64,47 @@ namespace ClinicManagement.Web.Controllers
             {
                 _logger.LogError(ex, "Error creating doctor");
                 TempData[TempDataKeys.Error] = "An error occurred while creating doctor.";
+                await PopulateSpecializationsAsync();
+                return View(doctorDto);
+            }
+        }
+
+        // GET: /Doctor/CreateMyProfile
+        [HttpGet]
+        [Authorize(Roles = Roles.Doctor)]
+        public async Task<IActionResult> CreateMyProfile()
+        {
+            await PopulateSpecializationsAsync();
+            return View();
+        }
+
+        // POST: /Doctor/CreateMyProfile
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = Roles.Doctor)]
+        public async Task<IActionResult> CreateMyProfile(CreateDoctorDto doctorDto)
+        {
+            try
+            {
+                doctorDto.Email = User.FindFirstValue(ClaimTypes.Email) ?? "";
+                doctorDto.Password = "TempPass123!";
+                doctorDto.ConfirmPassword = doctorDto.Password;
+
+                var result = await _doctorService.CreateMyProfileAsync(doctorDto, User);
+
+                TempData[TempDataKeys.Success] = "Doctor profile created successfully!";
+                return RedirectToAction("Profile", "Account");
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData[TempDataKeys.Error] = ex.Message;
+                await PopulateSpecializationsAsync();
+                return View(doctorDto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating doctor profile via self-service");
+                TempData[TempDataKeys.Error] = "An error occurred while creating your profile.";
                 await PopulateSpecializationsAsync();
                 return View(doctorDto);
             }

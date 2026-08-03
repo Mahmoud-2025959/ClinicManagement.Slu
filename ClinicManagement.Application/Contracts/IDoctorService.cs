@@ -16,6 +16,7 @@ namespace ClinicManagement.Application.Contracts
         Task<DoctorDto> GetCurrentDoctorAsync(ClaimsPrincipal user);
         Task<IEnumerable<DoctorDto>> GetAllDoctorsAsync(ClaimsPrincipal user);
         Task<DoctorDto> CreateDoctorAsync(CreateDoctorDto createDoctorDto, ClaimsPrincipal user);
+        Task<DoctorDto> CreateMyProfileAsync(CreateDoctorDto createDoctorDto, ClaimsPrincipal user);
         Task<bool> UpdateDoctorAsync(Guid id, DoctorDto updateDoctorDto, ClaimsPrincipal user);
         Task DeleteDoctorAsync(Guid id, ClaimsPrincipal user);
         Task<IEnumerable<DoctorDto>> GetDoctorsBySpecialtyAsync(string specializationName, ClaimsPrincipal user);

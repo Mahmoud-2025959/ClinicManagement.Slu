@@ -315,7 +315,7 @@ namespace ClinicManagement.Controllers
         // POST: /Patient/CreateProfile
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = Roles.Admin)]
+        [Authorize(Roles = Roles.AdminPatient)]
         public async Task<IActionResult> CreateProfile(CreatePatientDto createPatientDto)
         {
             try

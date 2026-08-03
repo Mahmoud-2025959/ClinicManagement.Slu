@@ -543,7 +543,81 @@ namespace ClinicManagement.Application.Services
             }
         }
 
-        
+        public async Task<DoctorDto> CreateMyProfileAsync(CreateDoctorDto dto, ClaimsPrincipal user)
+        {
+            try
+            {
+                var userId = await GetCurrentUserIdAsync(user);
+
+                var existing = await _doctorRepository.GetByUserIdAsync(userId);
+                if (existing != null)
+                {
+                    _logger.LogWarning("Doctor profile already exists for user ID: {UserId}", userId);
+                    throw new InvalidOperationException("You already have a doctor profile.");
+                }
+
+                if (!await _roleManager.RoleExistsAsync(Roles.Doctor))
+                {
+                    await _roleManager.CreateAsync(new ApplicationRole
+                    {
+                        Name = Roles.Doctor,
+                        Description = "Medical doctor role",
+                        IsActive = true
+                    });
+                }
+
+                var appUser = await _userManager.FindByIdAsync(userId.ToString());
+                if (appUser != null && !await _userManager.IsInRoleAsync(appUser, Roles.Doctor))
+                {
+                    await _userManager.AddToRoleAsync(appUser, Roles.Doctor);
+                }
+
+                var doctor = new Doctor
+                {
+                    Name = dto.Name,
+                    SpecializationId = dto.SpecializationId,
+                    LicenseNumber = dto.LicenseNumber,
+                    Qualifications = dto.Qualifications,
+                    YearsOfExperience = dto.YearsOfExperience,
+                    Bio = dto.Bio ?? string.Empty,
+                    OfficePhone = dto.OfficePhone,
+                    OfficeAddress = dto.OfficeAddress,
+                    StartTime = TimeSpan.TryParse(dto.StartTime, out var startTime)
+                        ? startTime
+                        : new TimeSpan(9, 0, 0),
+                    EndTime = TimeSpan.TryParse(dto.EndTime, out var endTime)
+                        ? endTime
+                        : new TimeSpan(17, 0, 0),
+                    WorkingDays = dto.WorkingDays,
+                    ConsultationFee = dto.ConsultationFee,
+                    IsAvailable = dto.IsAvailable,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                    UserId = userId
+                };
+
+                await _doctorRepository.AddAsync(doctor);
+                await _doctorRepository.SaveChangesAsync();
+
+                _logger.LogInformation("Doctor profile created via self-service for user ID: {UserId}", userId);
+
+                return await GetDoctorByIdAsync(doctor.Id, user);
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating doctor profile via self-service");
+                throw new ApplicationException("An error occurred while creating your doctor profile.");
+            }
+        }
+
         public async Task<IEnumerable<SelectListItem>> GetSpecializationsSelectListAsync()
         {
             var specializations = await _specializationRepo.GetAllAsync();

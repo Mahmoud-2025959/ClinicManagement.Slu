@@ -253,24 +253,9 @@ else
                             </div>
                         </li>
                         <li>
-                            @if (User.IsInRole(Roles.Patient))
-                            {
-                                <a class="dropdown-item" asp-controller="Patient" asp-action="Profile">
-                                    <i class="fas fa-id-card me-2"></i> My Profile
-                                </a>
-                            }
-                            else if (User.IsInRole(Roles.Doctor))
-                            {
-                                <a class="dropdown-item" asp-controller="Doctor" asp-action="Profile">
-                                    <i class="fas fa-user-md me-2"></i> My Profile
-                                </a>
-                            }
-                            else
-                            {
-                                <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
-                                    <i class="fas fa-user-cog me-2"></i> My Profile
-                                </a>
-                            }
+                            <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
+                                <i class="fas fa-id-card me-2"></i> My Profile
+                            </a>
                         </li>
                         <li>
                             <a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">
